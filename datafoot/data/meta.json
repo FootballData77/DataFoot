@@ -1,0 +1,41 @@
+{
+  "updated_at": "2026-12-14T15:48+00:00",
+  "seasons": [
+    {
+      "id": 2026,
+      "label": "2026/27"
+    },
+    {
+      "id": 2025,
+      "label": "2025/26"
+    }
+  ],
+  "leagues": [
+    {
+      "code": "FR1",
+      "name": "Ligue 1",
+      "country": "France"
+    },
+    {
+      "code": "GB1",
+      "name": "Premier League",
+      "country": "Angleterre"
+    },
+    {
+      "code": "ES1",
+      "name": "LaLiga",
+      "country": "Espagne"
+    },
+    {
+      "code": "IT1",
+      "name": "Serie A",
+      "country": "Italie"
+    },
+    {
+      "code": "L1",
+      "name": "Bundesliga",
+      "country": "Allemagne"
+    }
+  ],
+  "source": "Transfermarkt (transfermarkt.fr)"
+}
