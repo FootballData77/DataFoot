@@ -349,7 +349,7 @@
         <div class="card"><h2>Contrats qui se terminent bientôt</h2><div class="hint">Fin de contrat en ${endYear} ou avant : joueurs à prolonger ou à vendre</div>
           ${expiring.length ? `<div class="table-wrap"><table class="data"><thead><tr><th>Joueur</th><th>Poste</th><th class="num">Âge</th><th class="num">Fin</th><th class="num">Valeur</th></tr></thead><tbody>
             ${expiring.map((p) => `<tr class="link" data-player="${p.id}"><td><b>${esc(p.name)}</b></td><td class="sec">${esc(p.pos_group)}</td><td class="num">${p.age ?? "—"}</td><td class="num">${esc(p.contract)}</td><td class="num">${money(p.value)}</td></tr>`).join("")}
-          </tbody></table></div>` : `<div class="empty small">Aucun contrat ne se termine d'ici ${endYear}.</div>`}
+          </tbody></table></div>` : `<div class="empty small">${all.some((p) => p.contract) ? `Aucun contrat ne se termine d'ici ${endYear}.` : "Dates de fin de contrat non disponibles pour cette collecte."}</div>`}
         </div>
         <div class="card"><h2>Mercato du club</h2><div class="hint">Arrivées et départs de la saison ${D.label}</div>
           ${clubTransfersTable(c.id)}

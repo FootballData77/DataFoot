@@ -114,7 +114,7 @@ def parse_money(text):
     """'180,00 M €' -> 180000000 ; '500 k €' -> 500000 ; '1,20 Mrd €' -> 1200000000.
     Renvoie None si ce n'est pas un montant (ex : 'Prêt', '-', '?')."""
     t = clean(text).lower().replace(" ", " ").replace("\xa0", " ")
-    m = re.search(r"(-?\+?\d+(?:[.,]\d+)?)\s*(mrd|md|bn|mio\.?|m|k|th\.?)?\s*(?:€|eur)", t)
+    m = re.search(r"(-?\+?\d+(?:[.,]\d+)?)\s*(mrd|md|bn|mio|m|k|th)?\.?\s*(?:€|eur)", t)
     if not m:
         m = re.search(r"€\s*(-?\d+(?:[.,]\d+)?)\s*(bn|m|k)?", t)
         if not m:
@@ -215,7 +215,11 @@ def parse_clubs(soup, league):
     return out
 
 
-DATE_RE = re.compile(r"\d{2}/\d{2}/\d{4}|\d{2}\.\d{2}\.\d{4}|[A-Za-zéû]{3,5}\.? \d{1,2}, \d{4}")
+DATE_RE = re.compile(
+    r"\d{2}/\d{2}/\d{4}|\d{2}\.\d{2}\.\d{4}"          # 30/06/2030
+    r"|\d{1,2} [a-zéèûôA-Z]{3,9}\.? \d{4}"               # 30 juin 2030, 13 févr. 1999
+    r"|[A-Za-zéû]{3,5}\.? \d{1,2}, \d{4}"                # Jun 30, 2030
+)
 
 
 def parse_squad(soup, club, league):
@@ -344,9 +348,14 @@ def parse_finances(soup, league):
     return out
 
 
+def parse_fee(text):
+    """Prix d'un transfert. 'Fin du prêt30 juin 20261,35 mio. €' : on enlève la date avant de lire le montant."""
+    return parse_money(DATE_RE.sub(" ", clean(text)))
+
+
 def fee_kind(text):
     t = clean(text).lower()
-    if "fin de prêt" in t or "end of loan" in t:
+    if "fin de prêt" in t or "fin du prêt" in t or "end of loan" in t:
         return "fin_pret"
     if "prêt" in t or "loan" in t:
         return "pret"
@@ -414,7 +423,7 @@ def parse_transfers(soup, league):
                     "player": clean(pa.get_text()) or clean(pa.get("title")),
                     "player_id": id_from_href(pa["href"], "spieler"),
                     "age": age, "position": pos, "other_club": other,
-                    "fee": parse_money(fee_text), "fee_text": fee_text, "kind": fee_kind(fee_text),
+                    "fee": parse_fee(fee_text), "fee_text": fee_text, "kind": fee_kind(fee_text),
                     "market_value": mv,
                 })
     return out
