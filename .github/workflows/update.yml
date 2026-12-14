@@ -1,0 +1,58 @@
+# Mise à jour automatique des données + publication du site sur GitHub Pages
+name: Mise à jour des données
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"      # chaque lundi à 4h17 (UTC)
+  workflow_dispatch:           # bouton "Run workflow" pour lancer à la main
+  push:
+    branches: [main]           # republie le site quand tu modifies un fichier
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  donnees:
+    # le script ne tourne que le lundi ou quand tu cliques sur "Run workflow"
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Lancer le script Python
+        run: python scraper/scrape.py
+      - name: Enregistrer les nouvelles données
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/
+          git diff --cached --quiet || git commit -m "Mise à jour des données ($(date +'%d/%m/%Y'))"
+          git push
+
+  site:
+    needs: donnees
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deploy
+        uses: actions/deploy-pages@v4
