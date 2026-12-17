@@ -25,20 +25,26 @@ Part étrangers =
 DIVIDE ( SUM ( fait_effectifs[est_etranger] ), COUNTROWS ( fait_effectifs ) )
 // Format : pourcentage, 0 décimale
 
-Valeur effectif N-1 =
-VAR saison = MAX ( dim_saison[saison_id] )
-RETURN
-    CALCULATE ( [Valeur effectif], REMOVEFILTERS ( dim_saison ), dim_saison[saison_id] = saison - 1 )
+Valeur N-1 (mêmes joueurs) =
+SUMX (
+    FILTER ( fait_effectifs, NOT ISBLANK ( fait_effectifs[valeur_saison_precedente_eur] )
+        && NOT ISBLANK ( fait_effectifs[valeur_marchande_eur] ) ),
+    fait_effectifs[valeur_saison_precedente_eur]
+)
+// Valeur que les joueurs ACTUELS avaient la saison précédente.
+// On compare les mêmes joueurs : les effectifs de la saison passée contiennent aussi
+// les joueurs partis en cours de saison, leur total n'est donc pas comparable.
+
+Valeur actuelle (mêmes joueurs) =
+SUMX (
+    FILTER ( fait_effectifs, NOT ISBLANK ( fait_effectifs[valeur_saison_precedente_eur] )
+        && NOT ISBLANK ( fait_effectifs[valeur_marchande_eur] ) ),
+    fait_effectifs[valeur_marchande_eur]
+)
 
 Variation valeur % =
-DIVIDE ( [Valeur effectif] - [Valeur effectif N-1], [Valeur effectif N-1] )
+DIVIDE ( [Valeur actuelle (mêmes joueurs)] - [Valeur N-1 (mêmes joueurs)], [Valeur N-1 (mêmes joueurs)] )
 // Format : pourcentage, 1 décimale
-
-Rang valeur =
-IF (
-    HASONEVALUE ( dim_club[club] ),
-    RANKX ( ALLSELECTED ( dim_club[club] ), [Valeur effectif], , DESC, DENSE )
-)
 
 Valeur contrats expirant =
 VAR saison = MAX ( dim_saison[saison_id] )
@@ -124,10 +130,65 @@ DIVIDE ( [Plus-values de cessions], [Recettes DNCG] + [Plus-values de cessions] 
 Situation nette DNCG =
 SUM ( fait_comptes_dncg[situation_nette_eur] )
 
-// ---------- 5. Titres dynamiques (le titre suit les filtres) ----------
+// ---------- 5. "Mon club" : le club analysé ----------
+// Table calculée (Modélisation > Nouvelle table), SANS relation avec les autres tables :
+//
+// mon_club =
+// SELECTCOLUMNS (
+//     FILTER ( dim_club, dim_club[en_ligue1_saison_courante] = "Oui" ),
+//     "club_id", dim_club[club_id],
+//     "club", dim_club[club]
+// )
+//
+// Le segment "Mon club" utilise mon_club[club]. Comme la table n'est reliée à rien,
+// les graphiques gardent tous les clubs et peuvent mettre "mon club" en couleur.
+
+Mon club - valeur =
+CALCULATE ( [Valeur effectif], TREATAS ( VALUES ( mon_club[club_id] ), dim_club[club_id] ) )
+
+Mon club - rang valeur L1 =
+VAR v = [Mon club - valeur]
+VAR clubs =
+    ADDCOLUMNS (
+        CALCULATETABLE ( VALUES ( dim_club[club_id] ), dim_club[code_championnat] = "FR1" ),
+        "@v", CALCULATE ( [Valeur effectif] )
+    )
+RETURN
+    IF ( HASONEVALUE ( mon_club[club_id] ), 1 + COUNTROWS ( FILTER ( clubs, [@v] > v ) ) )
+
+Mon club - variation valeur =
+CALCULATE ( [Variation valeur %], TREATAS ( VALUES ( mon_club[club_id] ), dim_club[club_id] ) )
+
+Mon club - points =
+CALCULATE ( [Points], TREATAS ( VALUES ( mon_club[club_id] ), dim_club[club_id] ) )
+
+Mon club - rang classement =
+CALCULATE ( [Rang classement], TREATAS ( VALUES ( mon_club[club_id] ), dim_club[club_id] ) )
+
+Mon club - solde mercato =
+CALCULATE ( [Solde mercato], TREATAS ( VALUES ( mon_club[club_id] ), dim_club[club_id] ) )
+
+Mon club - ratio salaires =
+CALCULATE ( [Ratio salaires / recettes], TREATAS ( VALUES ( mon_club[club_id] ), dim_club[club_id] ) )
+
+Mon club - résultat net =
+CALCULATE ( [Résultat net DNCG], TREATAS ( VALUES ( mon_club[club_id] ), dim_club[club_id] ) )
+
+Mon club - part contrats expirant =
+CALCULATE ( [Part valeur contrats expirant], TREATAS ( VALUES ( mon_club[club_id] ), dim_club[club_id] ) )
+
+Couleur mon club =
+IF (
+    SELECTEDVALUE ( dim_club[club_id] ) IN VALUES ( mon_club[club_id] ),
+    "#E07030",
+    "#2F7FD9"
+)
+// À utiliser en mise en forme conditionnelle (bouton fx > Valeur du champ) sur les barres et les points
+
+// ---------- 6. Titres dynamiques (le titre suit les filtres) ----------
 
 Titre synthèse =
-"Synthèse — " & SELECTEDVALUE ( dim_club[club], "tous les clubs" )
+"Synthèse — " & SELECTEDVALUE ( mon_club[club], "choisissez votre club" )
     & " · saison " & SELECTEDVALUE ( dim_saison[saison], "toutes saisons" )
 
 Titre effectif =
@@ -137,11 +198,11 @@ RETURN
         & FORMAT ( v / 1e6, "#,0" ) & " M€"
 
 Titre variation =
-VAR p = [Variation valeur %]
+VAR p = [Mon club - variation valeur]
 RETURN
     IF (
         ISBLANK ( p ),
         "Évolution de la valeur : saison précédente non disponible",
-        "La valeur de l'effectif a " & IF ( p >= 0, "progressé", "reculé" ) & " de "
+        "À joueurs constants, la valeur de l'effectif a " & IF ( p >= 0, "progressé", "reculé" ) & " de "
             & FORMAT ( ABS ( p ), "0%" ) & " sur un an"
     )

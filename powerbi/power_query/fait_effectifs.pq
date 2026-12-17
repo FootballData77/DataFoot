@@ -24,7 +24,8 @@ let
         {"date_arrivee", type date},
         {"fin_contrat", type date},
         {"annee_fin_contrat", Int64.Type},
-        {"valeur_marchande_eur", type number}
+        {"valeur_marchande_eur", type number},
+        {"valeur_saison_precedente_eur", type number}
     }, "en-US")
 in
     Types

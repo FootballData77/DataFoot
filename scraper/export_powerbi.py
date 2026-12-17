@@ -115,6 +115,15 @@ def main():
                                "defaites": r["lost"], "buts_pour": r["gf"], "buts_contre": r["ga"],
                                "difference": r["diff"], "points": r["pts"]})
 
+    # Valeur du même joueur la saison précédente (dans n'importe quel club du périmètre),
+    # pour mesurer l'évolution de valeur à effectif constant
+    prev = {}
+    for r in eff:
+        if r["valeur_marchande_eur"] is not None:
+            prev[(r["saison_id"], r["joueur_id"])] = max(prev.get((r["saison_id"], r["joueur_id"]), 0), r["valeur_marchande_eur"])
+    for r in eff:
+        r["valeur_saison_precedente_eur"] = prev.get((r["saison_id"] - 1, r["joueur_id"]))
+
     # Comptes DNCG (source financière n°2)
     dncg = []
     src = SOURCES / "comptes_dncg_2024_2025.csv"
