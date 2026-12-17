@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
+  <a class="skip" href="#app">Aller au contenu</a>
   <header class="topbar">
     <div class="brand">
       <span class="logo" aria-hidden="true">
@@ -26,6 +27,7 @@
       <a href="#mercato" data-tab="mercato">Mercato</a>
       <a href="#finances" data-tab="finances">Finances</a>
       <a href="#performance" data-tab="performance">Performance</a>
+      <a href="#decider" data-tab="decider">Décider</a>
       <a href="#apropos" data-tab="apropos">À propos</a>
     </nav>
   </header>
@@ -37,10 +39,16 @@
     <div class="field"><span>Poste</span>
       <div class="seg" id="f-pos" role="group" aria-label="Poste"></div>
     </div>
+    <div class="field"><span>Niveau de lecture</span>
+      <div class="seg" id="f-level" role="group" aria-label="Niveau de lecture">
+        <button type="button" data-level="direction" title="Chiffres clés et recommandations">Direction</button>
+        <button type="button" data-level="analyste" class="on" title="Tout le détail">Analyste</button>
+      </div>
+    </div>
     <button class="btn-ghost" id="f-reset" type="button">Réinitialiser</button>
   </section>
 
-  <main id="app">
+  <main id="app" tabindex="-1">
     <div class="loading" id="loading">Chargement des données…</div>
   </main>
 
@@ -51,7 +59,7 @@
     </div>
   </div>
 
-  <div class="tip" id="tip" hidden></div>
+  <div class="tip" id="tip" hidden role="tooltip"></div>
 
   <footer class="footer">
     Données : <a href="https://www.transfermarkt.fr" target="_blank" rel="noopener">Transfermarkt</a> et <a href="https://www.lfp.fr/reports-dncg" target="_blank" rel="noopener">DNCG</a> ·

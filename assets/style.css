@@ -215,6 +215,68 @@ svg.viz .label-strong { fill: var(--text-primary); }
 .prose li { margin: 4px 0; }
 .footer { text-align: center; color: var(--text-muted); font-size: 12px; padding: 18px; border-top: 1px solid var(--border); }
 
+/* ----- accessibilité ----- */
+.skip { position: absolute; left: -999px; top: 8px; z-index: 100; background: var(--accent); color: #fff; padding: 8px 12px; border-radius: 8px; }
+.skip:focus { left: 8px; }
+
+/* ----- niveaux de lecture : la vue Direction masque le détail ----- */
+body.direction .detail { display: none !important; }
+
+/* ----- date de mise à jour, à qui / quand ----- */
+.stamp { font-size: 12px; color: var(--text-muted); border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
+.who { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border); font-size: 12px; color: var(--text-secondary); }
+.who span { color: var(--text-muted); }
+.sub-title { font-size: 16px; margin: 26px 0 12px; color: var(--text-primary); }
+
+/* ----- voir les données ----- */
+.data-view { margin-top: 10px; font-size: 12px; }
+.data-view summary { cursor: pointer; color: var(--accent); width: max-content; padding: 2px 0; }
+.data-view summary:focus-visible { outline: 2px solid var(--accent); }
+.data-view .table-wrap { max-height: 280px; overflow: auto; margin-top: 6px; border: 1px solid var(--border); border-radius: 8px; }
+.data-view table.data th, .data-view table.data td { padding: 5px 8px; }
+
+/* ----- fil narratif ----- */
+.story { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin-bottom: 16px; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.story .step { background: var(--surface-1); padding: 16px 18px; position: relative; }
+.story .step + .step { border-left: 1px solid var(--border); }
+.story .step-n { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); font-weight: 650; }
+.story p { margin: 6px 0 8px; font-size: 14px; color: var(--text-primary); }
+.story .reco { background: linear-gradient(180deg, rgba(231,102,36,.12), var(--surface-1)); }
+.story .reco .step-n { color: var(--series-2); }
+.story a { font-size: 12px; }
+
+/* ----- actions conseillées ----- */
+.actions { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.action { background: var(--surface-1); border: 1px solid var(--border); border-left: 4px solid var(--series-1); border-radius: 12px; padding: 14px 16px; }
+.action.high { border-left-color: var(--series-2); }
+.action h3 { font-size: 15px; margin: 8px 0 4px; }
+.action p { margin: 0; color: var(--text-secondary); font-size: 13px; }
+.a-head { display: flex; align-items: center; gap: 8px; }
+.a-n { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); font-size: 12px; font-weight: 700; }
+.badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--series-1); }
+.badge.high { background: rgba(231,102,36,.16); color: var(--series-2); }
+
+/* ----- simulateur ----- */
+.sim-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 14px; }
+.slider { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--text-secondary); }
+.slider b { color: var(--text-primary); }
+.slider input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 28px; }
+.hbar-done { height: 100%; background: rgba(255,255,255,.28); border-radius: 0 3px 3px 0; }
+
+/* ----- carte de chaleur et petits multiples ----- */
+table.heat { border-collapse: separate; border-spacing: 2px; width: 100%; font-variant-numeric: tabular-nums; font-size: 12px; }
+table.heat th { font-weight: 600; color: var(--text-muted); text-align: left; padding: 4px 8px; white-space: nowrap; font-size: 11px; }
+table.heat th[scope="row"] { color: var(--text-primary); font-size: 12px; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+table.heat th.link { cursor: pointer; }
+table.heat th.link:hover { color: var(--accent); }
+table.heat td { text-align: center; padding: 6px 4px; border-radius: 4px; font-weight: 600; min-width: 64px; }
+table.heat td.tot { background: transparent; color: var(--text-secondary); font-weight: 500; text-align: right; }
+.heat-legend { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-muted); margin-top: 8px; }
+.heat-ramp { width: 140px; height: 8px; border-radius: 4px; }
+.small-multiples { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.sm-title { font-size: 12px; font-weight: 600; color: var(--text-primary); margin-bottom: 2px; }
+table.dict td { white-space: normal; vertical-align: top; }
+
 /* ----- téléphone ----- */
 @media (max-width: 900px) {
   .cols-2, .cols-3, .cols-2-1 { grid-template-columns: 1fr; }
@@ -224,4 +286,23 @@ svg.viz .label-strong { fill: var(--text-primary); }
   .filters select { min-width: 0; width: 100%; }
   main { padding: 16px 14px 32px; }
   .kpi .k-value { font-size: 22px; }
+  .story { grid-template-columns: 1fr; }
+  .story .step + .step { border-left: 0; border-top: 1px solid var(--border); }
+  .sim-controls { grid-template-columns: 1fr; }
+  .page-head .stamp { white-space: normal; }
+}
+@media (max-width: 560px) {
+  .brand-sub { display: none; }
+  .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .filters .field { flex: 0 0 auto; }
+  .filters select { width: auto; min-width: 130px; }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .kpi { padding: 12px; }
+  .kpi .k-value { font-size: 19px; }
+  .kpi .k-sub { white-space: normal; }
+  .hbar-row { grid-template-columns: minmax(80px, 38%) 1fr auto; gap: 6px; }
+  .hbar-value { min-width: 52px; }
+  .page-head h1 { font-size: 20px; }
+  .card { padding: 14px; }
+  table.data th, table.data td { padding: 6px 8px; }
 }
