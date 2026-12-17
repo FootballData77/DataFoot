@@ -1,0 +1,186 @@
+{
+ "exercice": "2024/25",
+ "source": "DNCG, comptes individuels des clubs (LFP, avril 2026)",
+ "clubs": [
+  {
+   "club_id": 583,
+   "club_dncg": "PSG",
+   "exercice": "2024/25",
+   "recettes_hors_mutations_eur": 837000000,
+   "masse_salariale_eur": 535000000,
+   "plus_values_cessions_eur": 66200000,
+   "resultat_net_eur": -40100000,
+   "situation_nette_eur": 237600000
+  },
+  {
+   "club_id": 1082,
+   "club_dncg": "Lille",
+   "exercice": "2024/25",
+   "recettes_hors_mutations_eur": 191800000,
+   "masse_salariale_eur": 89000000,
+   "plus_values_cessions_eur": 72400000,
+   "resultat_net_eur": 81700000,
+   "situation_nette_eur": 86800000
+  },
+  {
+   "club_id": 244,
+   "club_dncg": "Marseille",
+   "exercice": "2024/25",
+   "recettes_hors_mutations_eur": 188700000,
+   "masse_salariale_eur": 153700000,
+   "plus_values_cessions_eur": 27200000,
+   "resultat_net_eur": -104800000,
+   "situation_nette_eur": -37400000
+  },
+  {
+   "club_id": 1041,
+   "club_dncg": "Lyon",
+   "exercice": "2024/25",
+   "recettes_hors_mutations_eur": 159000000,
+   "masse_salariale_eur": 155100000,
+   "plus_values_cessions_eur": 82200000,
+   "resultat_net_eur": -208600000,
+   "situation_nette_eur": 48900000
+  },
+  {
+   "club_id": 162,
+   "club_dncg": "Monaco",
+   "exercice": "2024/25",
+   "recettes_hors_mutations_eur": 116900000,
+   "masse_salariale_eur": 109400000,
+   "plus_values_cessions_eur": 61000000,
+   "resultat_net_eur": 3000000,
+   "situation_nette_eur": 31000000
+  },
+  {
+   "club_id": 3911,
+   "club_dncg": "Brest",
+   "exercice": "2024/25",
+   "recettes_hors_mutations_eur": 94900000,
+   "masse_salariale_eur": 44000000,
+   "plus_values_cessions_eur": 800000,
+   "resultat_net_eur": 6100000,
+   "situation_nette_eur": 14300000
+  },
+  {
+   "club_id": 417,
+   "club_dncg": "Nice",
+   "exercice": "2024/25",
+   "recettes_hors_mutations_eur": 93400000,
+   "masse_salariale_eur": 89800000,
+   "plus_values_cessions_eur": 48100000,
+   "resultat_net_eur": -40500000,
+   "situation_nette_eur": 21300000
+  },
+  {
+   "club_id": 273,
+   "club_dncg": "Rennes",
+   "exercice": "2024/25",
+   "recettes_hors_mutations_eur": 93400000,
+   "masse_salariale_eur": 116100000,
+   "plus_values_cessions_eur": 118700000,
+   "resultat_net_eur": -27000000,
+   "situation_nette_eur": 36500000
+  },
+  {
+   "club_id": 826,
+   "club_dncg": "Lens",
+   "exercice": "2024/25",
+   "recettes_hors_mutations_eur": 68800000,
+   "masse_salariale_eur": 59800000,
+   "plus_values_cessions_eur": 61500000,
+   "resultat_net_eur": 4300000,
+   "situation_nette_eur": 76100000
+  },
+  {
+   "club_id": 995,
+   "club_dncg": "Nantes",
+   "exercice": "2024/25",
+   "recettes_hors_mutations_eur": 41400000,
+   "masse_salariale_eur": 55600000,
+   "plus_values_cessions_eur": 8000000,
+   "resultat_net_eur": 100000,
+   "situation_nette_eur": 1500000
+  },
+  {
+   "club_id": 1421,
+   "club_dncg": "Reims",
+   "exercice": "2024/25",
+   "recettes_hors_mutations_eur": 40700000,
+   "masse_salariale_eur": 42000000,
+   "plus_values_cessions_eur": 62400000,
+   "resultat_net_eur": 400000,
+   "situation_nette_eur": 16000000
+  },
+  {
+   "club_id": 290,
+   "club_dncg": "Auxerre",
+   "exercice": "2024/25",
+   "recettes_hors_mutations_eur": 39300000,
+   "masse_salariale_eur": 38000000,
+   "plus_values_cessions_eur": 4200000,
+   "resultat_net_eur": -16500000,
+   "situation_nette_eur": 6700000
+  },
+  {
+   "club_id": 618,
+   "club_dncg": "Saint-Étienne",
+   "exercice": "2024/25",
+   "recettes_hors_mutations_eur": 39000000,
+   "masse_salariale_eur": 38700000,
+   "plus_values_cessions_eur": 17700000,
+   "resultat_net_eur": -29100000,
+   "situation_nette_eur": 53200000
+  },
+  {
+   "club_id": 667,
+   "club_dncg": "Strasbourg",
+   "exercice": "2024/25",
+   "recettes_hors_mutations_eur": 38800000,
+   "masse_salariale_eur": 66900000,
+   "plus_values_cessions_eur": 35000000,
+   "resultat_net_eur": -78300000,
+   "situation_nette_eur": 160600000
+  },
+  {
+   "club_id": 415,
+   "club_dncg": "Toulouse",
+   "exercice": "2024/25",
+   "recettes_hors_mutations_eur": 36100000,
+   "masse_salariale_eur": 32400000,
+   "plus_values_cessions_eur": 34300000,
+   "resultat_net_eur": 2300000,
+   "situation_nette_eur": 13300000
+  },
+  {
+   "club_id": 738,
+   "club_dncg": "Le Havre",
+   "exercice": "2024/25",
+   "recettes_hors_mutations_eur": 32500000,
+   "masse_salariale_eur": 30600000,
+   "plus_values_cessions_eur": 10400000,
+   "resultat_net_eur": -9700000,
+   "situation_nette_eur": -22500000
+  },
+  {
+   "club_id": 969,
+   "club_dncg": "Montpellier",
+   "exercice": "2024/25",
+   "recettes_hors_mutations_eur": 28800000,
+   "masse_salariale_eur": 42700000,
+   "plus_values_cessions_eur": 20900000,
+   "resultat_net_eur": -3800000,
+   "situation_nette_eur": 7800000
+  },
+  {
+   "club_id": 1420,
+   "club_dncg": "Angers",
+   "exercice": "2024/25",
+   "recettes_hors_mutations_eur": 20600000,
+   "masse_salariale_eur": 27200000,
+   "plus_values_cessions_eur": 12500000,
+   "resultat_net_eur": -5600000,
+   "situation_nette_eur": 12600000
+  }
+ ]
+}

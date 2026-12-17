@@ -156,6 +156,10 @@ def main():
                               "saison_precedente_id": s - 1, "est_saison_courante": "Oui" if s == last else "Non"}
                              for s in seasons],
           ["saison_id", "saison", "date_debut", "saison_precedente_id", "est_saison_courante"])
+    # Copie des comptes DNCG pour le site web
+    (DATA / "comptes_dncg.json").write_text(json.dumps({
+        "exercice": "2024/25", "source": "DNCG, comptes individuels des clubs (LFP, avril 2026)",
+        "clubs": dncg}, ensure_ascii=False, indent=1), encoding="utf-8")
     write("dim_poste.csv", [{"groupe_poste": g, "ordre": o} for g, o in POSTES], ["groupe_poste", "ordre"])
 
 
