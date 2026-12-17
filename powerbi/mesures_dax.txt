@@ -87,6 +87,13 @@ SUMX (
 )
 // Positif : le club a payé plus cher que la valeur marchande
 
+Montant signé =
+SUMX (
+    fait_transferts,
+    IF ( fait_transferts[sens] = "Départ", fait_transferts[montant_eur], - fait_transferts[montant_eur] )
+)
+// Pour le graphique en cascade : départs en positif, arrivées en négatif
+
 Nb prêts =
 CALCULATE ( COUNTROWS ( fait_transferts ), fait_transferts[type_operation] = "Prêt" )
 
