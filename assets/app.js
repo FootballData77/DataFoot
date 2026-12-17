@@ -301,6 +301,7 @@
 
     app().innerHTML = `
       ${head("Vue d'ensemble", `${scopeLabel()} · saison ${D.label}`)}
+      ${storyBlock()}
       <div class="grid kpis">
         ${kpi("Valeur totale des effectifs", money(total), `${nf0.format(ps.length)} joueurs${state.pos !== "ALL" ? " · " + state.pos : ""}`)}
         ${kpi("Joueur le plus cher", top[0] ? money(top[0].value) : "—", top[0] ? `${top[0].name} · ${clubName(top[0].club)}` : "", top[0] ? `data-player="${top[0].id}"` : "")}
@@ -308,7 +309,6 @@
         ${kpi("Plus gros transfert", bigT ? money(bigT.fee) : "—", bigT ? `${bigT.player} → ${bigT.club_name}` : "Pas de transfert payant", bigT && D.playerById.get(bigT.player_id) ? `data-player="${bigT.player_id}"` : "")}
         ${kpi("Évolution sur un an", evo ? signedPct(evo.rate) : "—", evo ? `${evo.n} mêmes joueurs` : "saison précédente absente")}
       </div>
-      ${storyBlock()}
       <div class="grid cols-2">
         ${card("c-top", top[0] ? `${top[0].name} est le joueur le plus cher (${money(top[0].value)})` : "Joueurs les plus chers", "Top 10 des valeurs marchandes · clique sur un joueur pour voir sa fiche")}
         ${state.league === "ALL" && !state.club
@@ -335,6 +335,10 @@
     posChart($("c-pos"), playersInScope({ ignorePos: true }));
     ageChart($("c-age"), ps);
     app().querySelectorAll("[data-goto]").forEach((x) => x.addEventListener("click", (e) => { e.preventDefault(); set({}, { goto: x.dataset.goto }); }));
+    app().querySelectorAll("[data-story]").forEach((b) => b.addEventListener("click", () => {
+      const v = b.dataset.story;
+      if (v === "club") set({ club: null }); else set({ league: v, club: null });
+    }));
     bindRows(app());
   }
 
@@ -435,7 +439,7 @@
       const clubs = clubsInScope().slice().sort((a, b) => b._value - a._value);
       app().innerHTML = `
         ${head("Clubs", `Choisis un club · ${scopeLabel()} · ${clubs.length} clubs`)}
-        ${card("c-heat", heatTitle(clubs), `Part de la valeur de l'effectif par poste${state.league === "ALL" ? " · 20 clubs les plus valorisés (choisis un championnat pour tous les voir)" : ""} · clique sur un club pour sa fiche`)}
+        ${card("c-heat", heatTitle(clubs), `Part de la valeur de l'effectif par poste · ${state.league === "ALL" ? "les 20 clubs les plus valorisés, tous championnats confondus (choisis un championnat pour voir tous ses clubs)" : `tous les clubs de ${D.leagueName[state.league]}`} · plus la case est claire, plus le poste pèse · clique sur un club pour sa fiche`)}
         <h2 class="sub-title">Tous les clubs</h2>
         <div class="club-grid">${clubs.map((c, i) => {
           const st = D.standingByClub.get(c.id);
@@ -445,7 +449,7 @@
           </button>`; }).join("")}</div>`;
       const hc = state.league === "ALL" ? clubs.slice(0, 20) : clubs;
       const share = (c, pos) => { const ps = D.playersByClub.get(c.id) || []; return c._value ? sum(ps.filter((p) => p.pos_group === pos), (p) => p.value) / c._value : 0; };
-      Charts.heatmap($("c-heat"), hc.map((c) => ({ id: c.id, label: c.name, c })), POSITIONS,
+      Charts.heatmap($("c-heat"), hc.map((c) => ({ id: c.id, label: c.name + (state.league === "ALL" ? ` (${LEAGUE_SHORT[c.league]})` : ""), c })), POSITIONS,
         (r, pos) => { const v = share(r.c, pos); return { value: v, text: pct(v), tip: `${pct(v)} de la valeur du club · ${money(v * r.c._value)}` }; },
         { alt: "Part de la valeur de chaque club par poste", totalLabel: "Valeur", total: (r) => r.c._value, fmt: money, lowLabel: "Faible part", highLabel: "Forte part", onRow: (id) => selectClub(+id, "clubs") });
       Charts.dataView($("c-heat"), ["Club", ...POSITIONS], hc.map((c) => [c.name, ...POSITIONS.map((pos) => pct(share(c, pos)))]));
@@ -515,12 +519,17 @@
     bindRows(app());
   }
   function heatTitle(clubs) {
-    let best = null;
-    clubs.slice(0, state.league === "ALL" ? 20 : 99).forEach((c) => {
+    const hc = state.league === "ALL" ? clubs.slice(0, 20) : clubs;
+    const cnt = {};
+    hc.forEach((c) => {
       const ps = D.playersByClub.get(c.id) || [];
-      POSITIONS.forEach((pos) => { const v = c._value ? sum(ps.filter((p) => p.pos_group === pos), (p) => p.value) / c._value : 0; if (pos === "Attaquant" && (!best || v > best.v)) best = { c, v }; });
+      const top = POSITIONS.map((pos) => [pos, sum(ps.filter((p) => p.pos_group === pos), (p) => p.value)]).sort((a, b) => b[1] - a[1])[0];
+      if (top) cnt[top[0]] = (cnt[top[0]] || 0) + 1;
     });
-    return best ? `${best.c.name} met ${pct(best.v)} de sa valeur en attaque, record de cette sélection` : "Où se concentre la valeur de chaque club";
+    const best = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
+    if (!best) return "Où se concentre la valeur de chaque club";
+    const who = state.league === "ALL" ? `des ${hc.length} clubs les plus riches d'Europe` : `des ${hc.length} clubs de ${D.leagueName[state.league]}`;
+    return `Pour ${best[1]} ${who}, ce sont les ${POS_PLURAL[best[0]]} qui valent le plus`;
   }
   function clubTransfersTable(id) {
     const ts = D.transfers.filter((t) => t.club === id && t.kind !== "fin_pret").sort((a, b) => (b.fee || 0) - (a.fee || 0));
@@ -878,41 +887,93 @@
     return D.clubs.filter((c) => c.league === lg).sort((a, b) => b._value - a._value)[0]?.id;
   };
 
-  // ---------- fil narratif de l'accueil : contexte → preuves → recommandation ----------
-  function storyBlock() {
-    const lg = state.league === "ALL" ? "FR1" : state.league;
-    const lgName = D.leagueName[lg];
-    const cid = defaultClub(), c = D.clubById.get(cid);
-    const acts = c ? actions(cid) : [];
+  // ---------- conseil au niveau d'un championnat ----------
+  function leagueAdvice(lg) {
     const lf = LFIN ? LFIN.championnats.find((r) => r.code === lg) : null;
-    const fins = D.finances.filter((f) => f.league === lg);
-    const sold = sum(fins, (f) => f.received), bal = sum(fins, (f) => f.balance);
-    let q, p1, p2;
-    if (lg === "FR1" && DNCG) {
-      const rn = sum(DNCG.clubs, (r) => r.resultat_net_eur), pv = sum(DNCG.clubs, (r) => r.plus_values_cessions_eur);
-      const over = DNCG.clubs.filter((r) => r.masse_salariale_eur / r.recettes_hors_mutations_eur > 0.7).length;
-      q = "Les clubs de Ligue 1 gagnent-ils de l'argent ? Non, et c'est la vente de joueurs qui les maintient à flot.";
-      p1 = { big: `${money(-rn)} de perte`, txt: `C'est ce qu'ont perdu, ensemble, les clubs de Ligue 1 sur la saison ${DNCG.exercice}. En cause : les salaires. ${over} clubs sur ${DNCG.clubs.length} leur consacrent plus de 70 % de leurs recettes, le maximum conseillé par l'UEFA.`, link: ["finances", "Voir les comptes des clubs"] };
-      p2 = { big: `${money(pv)} de ventes`, txt: `C'est ce que les clubs ont gagné en vendant des joueurs. Sans ces ventes, la perte aurait atteint ${money(-(rn - pv))}. Le modèle de la Ligue 1, c'est former ou acheter, puis revendre.`, link: ["mercato", "Voir le mercato"] };
-    } else if (lf) {
-      q = `Les clubs de ${lgName} sont-ils rentables, et comment financent-ils leur effectif ?`;
-      p1 = { big: pct(lf.ratio_salaires_recettes), txt: `C'est la part des recettes des clubs de ${lgName} qui part en salaires (saison ${LFIN.exercice}). ${lf.ratio_salaires_recettes > 0.7 ? "C'est au-dessus" : "C'est en dessous"} des 70 % conseillés par l'UEFA. Résultat d'exploitation : ${(lf.resultat_exploitation_eur > 0 ? "+" : "") + money(lf.resultat_exploitation_eur)}.`, link: ["finances", "Comparer les finances"] };
-      p2 = { big: (bal > 0 ? "+" : "") + money(bal), txt: `C'est le solde des transferts des clubs de ${lgName} cette saison (${money(sold)} de ventes). ${bal < 0 ? "Les clubs achètent plus qu'ils ne vendent : ils investissent grâce à leurs recettes." : "Les clubs vendent plus qu'ils n'achètent : la revente de joueurs fait partie de leur modèle."}`, link: ["mercato", "Voir le mercato"] };
-    } else {
-      q = `Que retenir des clubs de ${lgName} ?`;
-      p1 = { big: money(sum(D.clubs.filter((x) => x.league === lg), (x) => x._value)), txt: `C'est la valeur totale des effectifs de ${lgName}.`, link: ["championnats", "Comparer les championnats"] };
-      p2 = { big: (bal > 0 ? "+" : "") + money(bal), txt: `C'est le solde des transferts de la saison.`, link: ["mercato", "Voir le mercato"] };
+    const name = D.leagueName[lg];
+    const endYear = D.season + 1;
+    const exp = D.players.filter((p) => p.league === lg && p.value && yearOf(p.contract) && yearOf(p.contract) <= endYear);
+    const expV = sum(exp, (p) => p.value);
+    const fins = D.finances.filter((f) => f.league === lg), bal = sum(fins, (f) => f.balance);
+    const out = [];
+    if (lf && lf.ratio_salaires_recettes > 0.7) {
+      const cut = lf.masse_salariale_eur - 0.7 * lf.recettes_eur;
+      out.push({ title: `Baisser les salaires de ${money(cut)} sur l'ensemble du championnat`, why: `C'est ce qu'il faudrait pour revenir à 70 % des recettes, contre ${pct(lf.ratio_salaires_recettes)} aujourd'hui. Premier levier : ne pas remplacer les gros salaires qui arrivent en fin de contrat.` });
     }
-    const p3 = acts[0]
-      ? { big: acts[0].title, txt: `Notre conseil pour ${c.name} : ${acts[0].why}`, link: ["decider", `Les ${acts.length} actions conseillées pour ${c.name}`] }
-      : { big: "Pas d'alerte", txt: "Aucune action prioritaire détectée pour ce club.", link: ["decider", "Ouvrir l'onglet Décider"] };
-    const step = (n, label, x, cls = "") => `<div class="step ${cls}"><div class="step-n">${n} · ${label}</div><div class="step-big">${esc(x.big)}</div><p>${esc(x.txt)}</p><a href="#${x.link[0]}" data-goto="${x.link[0]}">${esc(x.link[1])} →</a></div>`;
+    const opRes = lf ? lf.resultat_exploitation_eur : 0;
+    if (bal < -100e6 && opRes < -bal) out.push({ title: `Freiner les achats : ${money(-bal)} de déficit sur les transferts`, why: `Les clubs de ${name} ont acheté pour ${money(-bal)} de plus qu'ils n'ont vendu cette saison. ${opRes > 0 ? `Le bénéfice d'exploitation (${money(opRes)}, ${LFIN.exercice}) ne suffit pas à le couvrir : la différence se finance par la dette ou les actionnaires.` : "Sans bénéfice d'exploitation pour le couvrir, c'est la dette ou les actionnaires qui financent."}` });
+    if (expV > 0) out.push({ title: `Décider avant l'été du sort de ${exp.length} joueurs en fin de contrat`, why: `Ils valent ${money(expV)} au total. Sans prolongation ni vente avant juin ${endYear}, ils partiront gratuitement.` });
+    if (lf && lf.droits_tv_eur / lf.recettes_eur > 0.45) out.push({ title: "Moins dépendre des droits TV", why: `Ils représentent ${pct(lf.droits_tv_eur / lf.recettes_eur)} des recettes : une baisse au prochain appel d'offres toucherait tous les clubs. Le levier : billetterie et sponsoring.` });
+    return out;
+  }
+
+  // ---------- fil narratif de l'accueil : une question, deux preuves, un conseil ----------
+  function storyBlock() {
+    const lg = state.league === "ALL" ? null : state.league;
+    const club = state.club ? D.clubById.get(state.club) : null;
+    const FL = LFIN ? LFIN.championnats.map((r) => ({ ...r, name: D.leagueName[r.code] })) : [];
+    let q, p1, p2, p3, label3;
+    if (club) {
+      // ----- un club choisi -----
+      const pr = predict(club.league), me = pr && pr.rows.find((r) => r.club === club.id);
+      const fin = D.financeByClub.get(club.id);
+      const acc = DNCG ? DNCG.clubs.find((x) => x.club_id === club.id) : null;
+      const acts = actions(club.id);
+      q = `${club.name} fait-il mieux ou moins bien que ses moyens, et que doit-il faire ?`;
+      p1 = me ? { big: `${ord(me.valueRank)} budget, ${ord(D.standingByClub.get(club.id)?.rank)} au classement`, txt: `L'effectif est le ${ord(me.valueRank)} plus cher de ${D.leagueName[club.league]}. ${me.valueRank > me.projRank ? `Au rythme actuel, le club finirait ${ord(me.projRank)} : il fait mieux que ses moyens.` : me.valueRank < me.projRank ? `Au rythme actuel, il finirait ${ord(me.projRank)} : il fait moins bien que ses moyens.` : "Le classement prévu correspond à ses moyens."}`, link: ["decider", "Voir la prévision"] }
+        : { big: money(club._value), txt: "Valeur de l'effectif.", link: ["clubs", "Voir la fiche du club"] };
+      p2 = acc ? { big: `${pct(acc.masse_salariale_eur / acc.recettes_hors_mutations_eur)} en salaires`, txt: `Part des recettes consacrée aux salaires (comptes ${DNCG.exercice}), pour un résultat net de ${money(acc.resultat_net_eur)}. Le repère UEFA est de 70 %.`, link: ["finances", "Voir les finances"] }
+        : fin ? { big: `${fin.balance > 0 ? "+" : ""}${money(fin.balance)} de transferts`, txt: `C'est le solde des transferts du club cette saison : ${money(fin.received)} de ventes pour ${money(fin.spent)} d'achats.`, link: ["mercato", "Voir le mercato"] }
+        : { big: "—", txt: "Pas de données financières.", link: ["finances", "Voir les finances"] };
+      p3 = acts[0] ? { big: acts[0].title, txt: acts[0].why, link: ["decider", acts.length > 1 ? `Les ${acts.length} actions conseillées` : "Voir le détail du conseil"] } : { big: "Pas d'alerte", txt: "Aucune action prioritaire détectée.", link: ["decider", "Ouvrir Décider"] };
+      label3 = `Notre conseil à ${club.name}`;
+    } else if (lg) {
+      // ----- un championnat choisi -----
+      const name = D.leagueName[lg];
+      const lf = FL.find((r) => r.code === lg);
+      const fins = D.finances.filter((f) => f.league === lg), bal = sum(fins, (f) => f.balance), sold = sum(fins, (f) => f.received);
+      const adv = leagueAdvice(lg);
+      if (lg === "FR1" && DNCG) {
+        const rn = sum(DNCG.clubs, (r) => r.resultat_net_eur), pv = sum(DNCG.clubs, (r) => r.plus_values_cessions_eur);
+        const over = DNCG.clubs.filter((r) => r.masse_salariale_eur / r.recettes_hors_mutations_eur > 0.7).length;
+        q = "Les clubs de Ligue 1 gagnent-ils de l'argent ? Non : c'est la vente de joueurs qui les maintient à flot.";
+        p1 = { big: `${money(-rn)} de perte`, txt: `C'est ce qu'ont perdu, ensemble, les clubs de Ligue 1 en ${DNCG.exercice}. En cause : les salaires. ${over} clubs sur ${DNCG.clubs.length} leur consacrent plus de 70 % de leurs recettes, le maximum conseillé par l'UEFA.`, link: ["finances", "Voir les comptes des clubs"] };
+        p2 = { big: `${money(pv)} de ventes`, txt: `C'est ce que les clubs ont gagné en vendant des joueurs. Sans ces ventes, la perte aurait atteint ${money(-(rn - pv))}.`, link: ["mercato", "Voir le mercato"] };
+      } else if (lf) {
+        const rank = FL.slice().sort((a, b) => b.recettes_eur - a.recettes_eur).findIndex((r) => r.code === lg) + 1;
+        q = lf.ratio_salaires_recettes > 0.7 ? `Les clubs de ${name} vivent-ils au-dessus de leurs moyens ?`
+          : bal < -100e6 && lf.resultat_exploitation_eur < -bal ? `Les clubs de ${name} peuvent-ils continuer à acheter plus qu'ils ne vendent ?`
+          : bal < 0 ? `Les clubs de ${name} ont-ils les moyens de leurs achats ?`
+          : `Les clubs de ${name} sont-ils solides financièrement ?`;
+        p1 = { big: `${pct(lf.ratio_salaires_recettes)} en salaires`, txt: `Part des recettes des clubs de ${name} qui part en salaires (${LFIN.exercice}), ${lf.ratio_salaires_recettes > 0.7 ? "au-dessus" : "en dessous"} du repère UEFA de 70 %. Recettes : ${money(lf.recettes_eur)}, ${ord(rank)} des 5 championnats. Résultat d'exploitation : ${(lf.resultat_exploitation_eur > 0 ? "+" : "") + money(lf.resultat_exploitation_eur)}.`, link: ["finances", "Voir les finances"] };
+        p2 = { big: `${bal > 0 ? "+" : ""}${money(bal)} de transferts`, txt: `C'est le solde des transferts des clubs de ${name} cette saison (${money(sold)} de ventes). ${bal < 0 ? (lf.resultat_exploitation_eur >= -bal ? `Ils achètent plus qu'ils ne vendent, mais leur bénéfice d'exploitation (${money(lf.resultat_exploitation_eur)}) couvre ce déficit.` : "Les clubs achètent plus qu'ils ne vendent, sans bénéfice suffisant pour le couvrir.") : "Les clubs vendent plus qu'ils n'achètent : la revente fait partie de leur modèle."}`, link: ["mercato", "Voir le mercato"] };
+      }
+      p3 = adv[0] ? { big: adv[0].title, txt: adv[0].why, link: ["decider", "Voir les conseils club par club"] } : { big: "Pas d'alerte", txt: "Aucun point d'attention majeur.", link: ["decider", "Ouvrir Décider"] };
+      label3 = `Notre conseil pour la ${name}`;
+    } else {
+      // ----- les 5 championnats -----
+      const byRev = FL.slice().sort((a, b) => b.recettes_eur - a.recettes_eur);
+      const over = FL.filter((r) => r.ratio_salaires_recettes > 0.7);
+      const pl = FL.find((r) => r.code === "GB1"), last = byRev[byRev.length - 1];
+      const worst = FL.slice().sort((a, b) => b.ratio_salaires_recettes - a.ratio_salaires_recettes)[0];
+      const best = FL.slice().sort((a, b) => a.ratio_salaires_recettes - b.ratio_salaires_recettes)[0];
+      q = "Quel championnat a le modèle économique le plus solide, et lequel est en danger ?";
+      p1 = pl && last ? { big: `${nf1.format(pl.recettes_eur / last.recettes_eur)} fois plus de recettes`, txt: `Les clubs de Premier League encaissent ${money(pl.recettes_eur)}, contre ${money(last.recettes_eur)} pour la ${last.name}, le plus petit des 5 (${LFIN.exercice}).`, link: ["finances", "Comparer les finances"] } : { big: "—", txt: "", link: ["finances", "Finances"] };
+      p2 = worst ? { big: `${pct(worst.ratio_salaires_recettes)} en salaires`, txt: `${over.length === 1 ? `La ${worst.name} est le seul championnat` : `${over.length} championnats sont`} au-dessus du repère UEFA de 70 %. À l'opposé, la ${best.name} n'y consacre que ${pct(best.ratio_salaires_recettes)}.`, link: ["finances", "Voir les finances"] } : { big: "—", txt: "", link: ["finances", "Finances"] };
+      const adv = worst ? leagueAdvice(worst.code) : [];
+      p3 = adv[0] ? { big: `${worst.name} : ${adv[0].title.charAt(0).toLowerCase() + adv[0].title.slice(1)}`, txt: adv[0].why, link: ["finances", "Voir le détail"] } : { big: "Pas d'alerte", txt: "", link: ["finances", "Finances"] };
+      label3 = "Notre conseil pour le championnat le plus fragile";
+    }
+    const step = (n, label, x, cls = "") => `<div class="step ${cls}"><div class="step-n">${n} · ${esc(label)}</div><div class="step-big">${esc(x.big)}</div><p>${esc(x.txt)}</p><a href="#${x.link[0]}" data-goto="${x.link[0]}">${esc(x.link[1])} →</a></div>`;
+    const chips = [["ALL", "Les 5 championnats"], ...D.leagues.map((l) => [l.code, l.name])];
     return `<section class="story-wrap" aria-labelledby="story-q">
-      <div class="story-head"><span class="story-tag">L'essentiel en 30 secondes</span><h2 id="story-q">${esc(q)}</h2></div>
+      <div class="story-head"><span class="story-tag">L'essentiel en 30 secondes</span>
+        <div class="chips" role="group" aria-label="Sujet du résumé">${chips.map(([code, label]) => `<button type="button" data-story="${code}" class="${!club && (state.league === code) ? "on" : ""}" aria-pressed="${!club && state.league === code}">${esc(label)}</button>`).join("")}${club ? `<button type="button" class="on" data-story="club" aria-pressed="true">${esc(club.name)} ✕</button>` : ""}</div>
+        <h2 id="story-q">${esc(q)}</h2></div>
       <div class="story">
-        ${step(1, "Le problème", p1)}
+        ${step(1, club ? "Les résultats" : "Le constat", p1)}
         ${step(2, "Ce que montrent les chiffres", p2)}
-        ${step(3, c ? `Ce qu'on conseille à ${c.name}` : "Ce qu'on conseille", p3, "reco")}
+        ${step(3, label3, p3, "reco")}
       </div>
     </section>`;
   }
