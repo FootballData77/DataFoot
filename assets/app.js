@@ -39,11 +39,29 @@
     "c-msrn": ["Direction financière", "lors de la préparation du budget"],
     "c-perf": ["Président", "à mi-saison et en fin de saison"],
     "c-gap": ["Président et entraîneur", "à mi-saison"],
+    "c-fl-ratio": ["Président et direction financière", "une fois par an, à la publication des comptes (été)"],
+    "c-fl-rev": ["Direction générale", "une fois par an, pour mesurer l'écart avec les autres pays"],
+    "c-fl-res": ["Direction financière", "une fois par an, à la publication des comptes"],
+    "c-fl-mix": ["Direction commerciale", "lors de la négociation des droits TV et des sponsors"],
+    "c-fc-bal": ["Direction financière", "après chaque fenêtre de transferts"],
+    "c-fc-pts": ["Président", "avant de valider le budget du mercato"],
     "c-proj": ["Président et entraîneur", "chaque semaine, après la journée de championnat"],
     "c-simu": ["Direction financière", "pendant la préparation du budget et avant le mercato d'été"],
   };
+  // filtres qui ont un effet réel sur chaque onglet (les autres sont masqués)
+  const FILTERS = {
+    accueil: ["season", "league", "club", "pos", "level"],
+    championnats: ["season", "league", "level"],
+    clubs: ["season", "league", "club", "pos", "level"],
+    joueurs: ["season", "league", "club", "pos"],
+    mercato: ["season", "league", "club", "level"],
+    finances: ["season", "league", "club", "level"],
+    performance: ["season", "league", "club", "level"],
+    decider: ["season", "level"],
+    apropos: [],
+  };
   // graphiques masqués dans la vue « Direction » (détail réservé à l'analyste)
-  const DETAIL = new Set(["c-age", "c-lavg", "c-lforeign", "c-box", "c-small", "c-cage", "c-scatter", "c-nat", "c-msrn", "c-gap", "c-cpos"]);
+  const DETAIL = new Set(["c-fl-mix", "c-fc-pts", "c-age", "c-lavg", "c-lforeign", "c-box", "c-small", "c-cage", "c-scatter", "c-nat", "c-msrn", "c-gap", "c-cpos"]);
 
   // ---------- état de l'application (filtres) ----------
   const state = {
@@ -55,6 +73,7 @@
   const cache = {};
   let D = null; // données de la saison affichée + index
   let DNCG = null; // comptes des clubs (DNCG), source financière
+  let LFIN = null; // recettes et salaires des 5 championnats (Deloitte)
   const POS_PLURAL = { Gardien: "gardiens", "Défenseur": "défenseurs", Milieu: "milieux", Attaquant: "attaquants" };
 
   // ---------- formats ----------
@@ -151,9 +170,9 @@
     if (TABS.includes(tab)) state.tab = tab;
     const p = new URLSearchParams(qs || "");
     if (p.get("saison")) state.season = +p.get("saison");
-    if (p.get("ligue")) state.league = p.get("ligue");
+    state.league = p.get("ligue") || "ALL";
     state.club = p.get("club") ? +p.get("club") : null;
-    if (p.get("poste")) state.pos = p.get("poste");
+    state.pos = p.get("poste") || "ALL";
     state.level = p.get("vue") === "direction" ? "direction" : "analyste";
   }
   function writeHash() {
@@ -198,7 +217,12 @@
       if (a.dataset.tab === state.tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
     document.querySelectorAll("#f-level button").forEach((b) => { b.classList.toggle("on", b.dataset.level === state.level); b.setAttribute("aria-pressed", b.dataset.level === state.level); });
-    document.body.classList.toggle("direction", state.level === "direction");
+    const on = (FILTERS[state.tab] || []).filter((k) => !(state.tab === "clubs" && !state.club && (k === "pos" || k === "level"))); // liste des clubs : le poste ne change rien
+    const show = (id, k) => { const el = document.getElementById(id).closest(".field"); el.hidden = !on.includes(k); };
+    show("f-season", "season"); show("f-league", "league"); show("f-club", "club"); show("f-pos", "pos"); show("f-level", "level");
+    document.getElementById("f-reset").hidden = !["league", "club", "pos"].some((k) => on.includes(k));
+    document.getElementById("filters").hidden = !on.length;
+    document.body.classList.toggle("direction", state.level === "direction" && on.includes("level"));
   }
   function bindFilters() {
     document.getElementById("f-season").addEventListener("change", async (e) => {
@@ -349,7 +373,7 @@
     let k = 0, acc = 0;
     for (let i = 1; i < scopeClubs.length && acc + scopeClubs[i]._value < scopeClubs[0]._value; i++) { acc += scopeClubs[i]._value; k = i; }
     // boîtes à moustaches : valeur « typique » d'un joueur dans chaque championnat
-    const medOf = (code) => { const v = D.players.filter((p) => p.league === code && p.value && (state.pos === "ALL" || p.pos_group === state.pos)).map((p) => p.value).sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : null; };
+    const medOf = (code) => { const v = D.players.filter((p) => p.league === code && p.value).map((p) => p.value).sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : null; };
     const meds = rows.map((r) => [r, medOf(r.code)]).filter((x) => x[1]).sort((a, b) => b[1] - a[1]);
     const boxTitle = meds.length >= 2 && meds[meds.length - 1][1] ? `Le joueur médian de ${meds[0][0].name} vaut ${nf1.format(meds[0][1] / meds[meds.length - 1][1])} fois celui de ${meds[meds.length - 1][0].name}` : "Valeur typique d'un joueur par championnat";
     const attShare = (code) => { const ps = D.players.filter((p) => p.league === code); const t = sum(ps, (p) => p.value) || 1; return sum(ps.filter((p) => p.pos_group === "Attaquant"), (p) => p.value) / t; };
@@ -382,7 +406,7 @@
         ${card("c-lforeign", maxF ? `La ${maxF.name} compte le plus d'étrangers (${pct(maxF.foreign)})` : "Part de joueurs étrangers", "Joueurs d'une autre nationalité que celle du pays du championnat")}
       </div>
       <div class="grid cols-2">
-        ${card("c-box", boxTitle, `Valeur marchande des joueurs${state.pos !== "ALL" ? " (" + POS_PLURAL[state.pos] + ")" : ""}, échelle logarithmique · survole une boîte pour le détail`)}
+        ${card("c-box", boxTitle, `Valeur marchande des joueurs, échelle logarithmique · survole une boîte pour le détail`)}
         ${card("c-small", smallTitle, "Valeur totale par poste, même échelle pour les 5 championnats")}
       </div>`;
 
@@ -392,7 +416,7 @@
     columns($("c-lavg"), rows.map((r) => ({ id: r.code, label: r.name, short: LEAGUE_SHORT[r.code], value: r.avgPlayer || 0, color: LEAGUE_COLORS[r.code], selected: sel(r.code) })), { fmt: money, axisFmt: axisMoney, onClick: (d) => set({ league: d.id, club: null }) });
     columns($("c-lforeign"), rows.map((r) => ({ id: r.code, label: r.name, short: LEAGUE_SHORT[r.code], value: Math.round((r.foreign || 0) * 100), color: LEAGUE_COLORS[r.code], selected: sel(r.code) })), { fmt: (v) => v + " %", onClick: (d) => set({ league: d.id, club: null }) });
     Charts.boxplot($("c-box"), rows.map((r) => ({ id: r.code, label: LEAGUE_SHORT[r.code] === "Buli" ? "Bundesliga" : LEAGUE_SHORT[r.code] === "L1" ? "Ligue 1" : LEAGUE_SHORT[r.code], color: LEAGUE_COLORS[r.code],
-      values: D.players.filter((p) => p.league === r.code && p.value && (state.pos === "ALL" || p.pos_group === state.pos)).map((p) => p.value) })),
+      values: D.players.filter((p) => p.league === r.code && p.value).map((p) => p.value) })),
       { fmt: money, axisFmt: axisMoney, onClick: (d) => set({ league: d.id, club: null }) });
     const smEl = $("c-small");
     smEl.innerHTML = `<div class="small-multiples">${rows.map((r) => `<div class="sm" id="sm-${r.code}"></div>`).join("")}</div>`;
@@ -617,20 +641,98 @@
   //  ONGLET — FINANCES (source 2 : comptes DNCG)
   // =========================================================
   function tabFinances() {
-    if (!DNCG) { app().innerHTML = `${head("Santé financière", "Comptes des clubs")}<div class="empty">Comptes DNCG non disponibles.</div>`; return; }
-    const nm = (r) => D.clubById.get(r.club_id)?.name || r.club_dncg;
-    const rows = DNCG.clubs.map((r) => ({ ...r, name: nm(r), ratio: r.masse_salariale_eur / r.recettes_hors_mutations_eur, horsPV: r.resultat_net_eur - r.plus_values_cessions_eur, dep: r.plus_values_cessions_eur / (r.recettes_hors_mutations_eur + r.plus_values_cessions_eur) }));
-    const n = rows.length, over = rows.filter((r) => r.ratio > 0.7).length, lossNoPV = rows.filter((r) => r.horsPV < 0).length;
-    const totRN = sum(rows, (r) => r.resultat_net_eur), totMS = sum(rows, (r) => r.masse_salariale_eur), totRec = sum(rows, (r) => r.recettes_hors_mutations_eur);
-    const sel = (r) => state.club === r.club_id;
+    const lgScope = state.league === "ALL" ? null : state.league;
+    const showDncg = DNCG && (!lgScope || lgScope === "FR1");
+    const FL = LFIN ? LFIN.championnats.map((r) => ({ ...r, name: D.leagueName[r.code] || r.code })) : [];
+    const cur = lgScope ? FL.find((r) => r.code === lgScope) : null;
+    const byRev = FL.slice().sort((a, b) => b.recettes_eur - a.recettes_eur);
+    const over = FL.filter((r) => r.ratio_salaires_recettes > 0.7);
+    const neg = FL.filter((r) => r.resultat_exploitation_eur < 0);
+    const ref = cur && cur.code !== "GB1" ? cur : FL.find((r) => r.code === "FR1");
+    const pl = FL.find((r) => r.code === "GB1");
+    const tvShare = (r) => r.droits_tv_eur / r.recettes_eur;
+    const tvMax = FL.slice().sort((a, b) => tvShare(b) - tvShare(a))[0];
+    const totRec = sum(FL, (r) => r.recettes_eur), totMS = sum(FL, (r) => r.masse_salariale_eur), totRE = sum(FL, (r) => r.resultat_exploitation_eur);
+
+    // club par club (Transfermarkt), pour tous les championnats
+    const fins = D.finances.filter((f) => !lgScope || f.league === lgScope);
+    const perfLg = lgScope || (state.club ? D.clubById.get(state.club)?.league : null) || "FR1";
+    const perf = D.finances.filter((f) => f.league === perfLg).map((f) => ({ ...f, st: D.standingByClub.get(f.club) })).filter((f) => f.st);
+    const net = (f) => f.spent - f.received;
+    const corr = (() => {
+      const n = perf.length; if (n < 4) return null;
+      const mx = avg(perf, net), my = avg(perf, (f) => f.st.pts);
+      let a = 0, b = 0, c = 0;
+      perf.forEach((f) => { a += (net(f) - mx) * (f.st.pts - my); b += (net(f) - mx) ** 2; c += (f.st.pts - my) ** 2; });
+      return b && c ? a / Math.sqrt(b * c) : null;
+    })();
+    const byBal = fins.slice().sort((a, b) => b.balance - a.balance);
+    const balData = (lgScope ? byBal : [...byBal.slice(0, 10), ...byBal.slice(-10)]).filter((f, i, arr) => arr.indexOf(f) === i);
+    const sellers = fins.filter((f) => f.balance > 0).length;
+
     app().innerHTML = `
-      ${head("Santé financière", `Comptes des ${n} clubs de Ligue 1 · exercice ${DNCG.exercice} (clos le 30 juin 2025) · source : DNCG`)}
+      ${head("Santé financière", `${lgScope ? D.leagueName[lgScope] : "5 grands championnats"} · recettes et salaires ${LFIN ? LFIN.exercice : ""} (Deloitte) · transferts ${D.label} (Transfermarkt)${showDncg ? " · comptes des clubs de Ligue 1 (DNCG)" : ""}`)}
       <div class="grid kpis">
-        ${kpi("Résultat net cumulé", money(totRN), `${rows.filter((r) => r.resultat_net_eur < 0).length} clubs en perte sur ${n}`)}
-        ${kpi("Salaires / recettes (Ligue 1)", pct(totMS / totRec), `${money(totMS)} de salaires pour ${money(totRec)} de recettes`)}
-        ${kpi("Clubs au-dessus de 70 %", `${over} sur ${n}`, "repère du ratio de coût d'effectif UEFA")}
-        ${kpi("En perte sans ventes de joueurs", `${lossNoPV} sur ${n}`, "résultat net moins plus-values de cessions")}
+        ${cur ? kpi("Recettes des clubs", money(cur.recettes_eur), `${ord(byRev.indexOf(cur) + 1)} sur 5 championnats`) : kpi("Recettes des 5 championnats", money(totRec), `exercice ${LFIN ? LFIN.exercice : "—"}`)}
+        ${cur ? kpi("Salaires / recettes", pct(cur.ratio_salaires_recettes), cur.ratio_salaires_recettes > 0.7 ? "au-dessus du repère de 70 %" : "sous le repère de 70 %") : kpi("Salaires / recettes", pct(totMS / totRec), `${over.length} championnat${over.length > 1 ? "s" : ""} au-dessus de 70 %`)}
+        ${cur ? kpi("Résultat d'exploitation", (cur.resultat_exploitation_eur > 0 ? "+" : "") + money(cur.resultat_exploitation_eur), "avant ventes de joueurs") : kpi("Résultat d'exploitation cumulé", (totRE > 0 ? "+" : "") + money(totRE), `${neg.length} championnat${neg.length > 1 ? "s" : ""} en perte`)}
+        ${kpi("Solde des transferts", (sum(fins, (f) => f.balance) > 0 ? "+" : "") + money(sum(fins, (f) => f.balance)), `${sellers} clubs vendeurs nets sur ${fins.length} · saison ${D.label}`)}
       </div>
+      <h2 class="sub-title">1 · Les 5 championnats comparés</h2>
+      <div class="grid cols-2">
+        ${card("c-fl-ratio", over.length === 1 ? `La ${over[0].name} est le seul championnat au-dessus de 70 % de salaires (${pct(over[0].ratio_salaires_recettes)})` : over.length ? `${over.length} championnats dépassent 70 % de salaires` : "Aucun championnat ne dépasse 70 % de salaires", "Masse salariale ÷ recettes, moyenne des clubs · clique pour filtrer le championnat")}
+        ${card("c-fl-rev", pl && ref ? `Les clubs de Premier League encaissent ${nf1.format(pl.recettes_eur / ref.recettes_eur)} fois plus que ceux de ${ref.name}` : "Recettes par championnat", "Recettes totales des clubs, en euros · clique pour filtrer")}
+      </div>
+      <div class="grid cols-2">
+        ${card("c-fl-res", neg.length === 1 ? `Seule la ${neg[0].name} perd de l'argent avant ventes de joueurs (${money(neg[0].resultat_exploitation_eur)})` : "Résultat d'exploitation par championnat", "Résultat d'exploitation (avant ventes de joueurs) · bleu = bénéfice, orange = perte")}
+        ${card("c-fl-mix", tvMax ? `La ${tvMax.name} dépend le plus des droits TV (${pct(tvShare(tvMax))} des recettes)` : "D'où vient l'argent ?", "Recettes par source : billetterie, droits TV, commercial · même échelle pour les 5 championnats")}
+      </div>
+      <h2 class="sub-title">2 · Club par club : l'argent des transferts</h2>
+      <div class="grid cols-2">
+        ${card("c-fc-bal", byBal[0] ? `${byBal[0].club_name || clubName(byBal[0].club)} a le plus gagné sur le marché des transferts (+${money(byBal[0].balance)})` : "Solde des transferts par club", (lgScope ? `Tous les clubs de ${D.leagueName[lgScope]}` : "10 plus gros vendeurs et 10 plus gros acheteurs") + ` · ventes − achats, saison ${D.label} · clique sur un club`)}
+        ${card("c-fc-pts", corr == null ? "Dépenses nettes et points" : corr >= 0.4 ? `En ${D.leagueName[perfLg]}, dépenser plus rapporte des points (corrélation ${nf1.format(corr)})` : `En ${D.leagueName[perfLg]}, dépenser plus ne garantit pas plus de points (corrélation ${nf1.format(corr)})`, "Achats − ventes de la saison (horizontal) et points au classement (vertical)")}
+      </div>
+      <h2 class="sub-title">3 · Les comptes officiels des clubs</h2>
+      ${showDncg ? dncgHtml() : `<div class="card"><h2>Comptes club par club : disponibles seulement en Ligue 1</h2><div class="hint">Pourquoi cette section est vide pour ${esc(D.leagueName[lgScope])}</div>
+        <p class="sec" style="margin:0">En France, la DNCG publie chaque année les comptes de chaque club avec la même méthode. Les autres pays ne publient pas d'équivalent harmonisé : les chiffres officiels comparables existent seulement au niveau du championnat (sections 1 et 2 ci-dessus). Choisis « Ligue 1 » dans les filtres pour voir les comptes club par club.</p></div>`}`;
+
+    const pickLg = (d) => set({ league: state.league === d.id ? "ALL" : d.id, club: null });
+    const selLg = (code) => lgScope === code;
+    hbar($("c-fl-ratio"), FL.slice().sort((a, b) => b.ratio_salaires_recettes - a.ratio_salaires_recettes).map((r) => ({ id: r.code, label: r.name, value: r.ratio_salaires_recettes, color: LEAGUE_COLORS[r.code], selected: selLg(r.code), tip: `${money(r.masse_salariale_eur)} de salaires pour ${money(r.recettes_eur)} de recettes` })),
+      { fmt: pct, ref: { value: 0.7, label: "Repère UEFA : 70 %" }, colLabel: "Championnat", onClick: pickLg, empty: "Données Deloitte non disponibles." });
+    hbar($("c-fl-rev"), byRev.map((r) => ({ id: r.code, label: r.name, value: r.recettes_eur, color: LEAGUE_COLORS[r.code], selected: selLg(r.code), tip: `${money(r.recettes_eur)} · ${money(r.recettes_eur / D.clubs.filter((c) => c.league === r.code).length)} par club en moyenne` })),
+      { fmt: money, colLabel: "Championnat", onClick: pickLg, empty: "Données Deloitte non disponibles." });
+    diverging($("c-fl-res"), FL.slice().sort((a, b) => b.resultat_exploitation_eur - a.resultat_exploitation_eur).map((r) => ({ id: r.code, label: r.name, value: r.resultat_exploitation_eur, selected: selLg(r.code) })),
+      { fmt: money, colLabel: "Championnat", onClick: pickLg, empty: "Données Deloitte non disponibles." });
+    const mixEl = $("c-fl-mix");
+    if (FL.length) {
+      const SRC = [["billetterie_eur", "Billetterie", SERIES[0]], ["droits_tv_eur", "Droits TV", SERIES[1]], ["commercial_eur", "Commercial", SERIES[2]]];
+      const mixMax = Math.max(...FL.flatMap((r) => SRC.map((x) => r[x[0]])));
+      mixEl.innerHTML = `<div class="small-multiples">${byRev.map((r) => `<div class="sm ${lgScope && !selLg(r.code) ? "dimmed" : ""}" id="mx-${r.code}"></div>`).join("")}</div>`;
+      byRev.forEach((r) => columns($("mx-" + r.code), SRC.map((x) => ({ label: x[1], short: x[1] === "Billetterie" ? "Billet." : x[1] === "Commercial" ? "Comm." : "TV", value: r[x[0]], color: x[2], tip: `${money(r[x[0]])} · ${pct(r[x[0]] / r.recettes_eur)} des recettes` })),
+        { fmt: money, axisFmt: axisMoney, ymax: mixMax, height: 150, title: r.name, valueLabels: false, dataView: false }));
+      Charts.dataView(mixEl, ["Championnat", "Billetterie", "Droits TV", "Commercial"], byRev.map((r) => [r.name, money(r.billetterie_eur), money(r.droits_tv_eur), money(r.commercial_eur)]));
+    } else mixEl.innerHTML = `<div class="empty small">Données Deloitte non disponibles.</div>`;
+    diverging($("c-fc-bal"), balData.map((f) => ({ id: f.club, label: (f.club_name || clubName(f.club)) + (lgScope ? "" : ` (${LEAGUE_SHORT[f.league]})`), value: f.balance, selected: state.club === f.club, tip: `Achats ${money(f.spent)} · ventes ${money(f.received)}` })),
+      { fmt: money, colLabel: "Club", onClick: (d) => selectClub(d.id), empty: "Bilan des transferts non disponible." });
+    scatter($("c-fc-pts"), perf.map((f) => ({ id: f.club, x: net(f), y: f.st.pts, label: f.club_name || clubName(f.club), hl: state.club === f.club, color: LEAGUE_COLORS[perfLg], showLabel: state.club === f.club || f.st.rank <= 2 || Math.abs(net(f)) > 80e6, tip: `${ord(f.st.rank)} · ${f.st.pts} pts · dépenses nettes ${money(net(f))}` })),
+      { xFmt: axisMoney, yFmt: String, xFull: money, xLabel: "Dépenses nettes →", yLabel: "Points", colLabel: "Club", trend: true, onClick: (d) => selectClub(d.id), empty: "Classement non disponible." });
+    if (showDncg) dncgRender();
+    bindRows(app());
+  }
+
+  // ---------- comptes DNCG (Ligue 1 uniquement) ----------
+  function dncgRows() {
+    const nm = (r) => D.clubById.get(r.club_id)?.name || r.club_dncg;
+    return DNCG.clubs.map((r) => ({ ...r, name: nm(r), ratio: r.masse_salariale_eur / r.recettes_hors_mutations_eur, horsPV: r.resultat_net_eur - r.plus_values_cessions_eur, dep: r.plus_values_cessions_eur / (r.recettes_hors_mutations_eur + r.plus_values_cessions_eur) }));
+  }
+  function dncgHtml() {
+    const rows = dncgRows();
+    const n = rows.length, over = rows.filter((r) => r.ratio > 0.7).length, lossNoPV = rows.filter((r) => r.horsPV < 0).length;
+    const totRN = sum(rows, (r) => r.resultat_net_eur);
+    const sel = (r) => state.club === r.club_id;
+    return `
+      <div class="hint" style="margin:-4px 0 12px">Comptes des ${n} clubs de Ligue 1 · exercice ${DNCG.exercice} (clos le 30 juin 2025) · source : DNCG · résultat net cumulé ${money(totRN)}</div>
       <div class="grid cols-2">
         ${card("c-ratio", `${over} clubs sur ${n} consacrent plus de 70 % de leurs recettes aux salaires`, "Masse salariale ÷ recettes hors ventes de joueurs · clique sur un club pour le mettre en avant")}
         ${card("c-horspv", `Sans les ventes de joueurs, ${lossNoPV} clubs sur ${n} seraient en perte`, "Résultat net moins plus-values de cessions · bleu = bénéfice, orange = perte")}
@@ -644,13 +746,17 @@
           <div class="hint" style="margin-top:8px">Les comptes portent sur la saison 2024/25 : certains clubs ont changé de division depuis.</div>
         </div>
       </div>`;
+  }
+  function dncgRender() {
+    const rows = dncgRows();
+    const sel = (r) => state.club === r.club_id;
+    const pick = (d) => { const c = D.clubById.get(d.id); set(c ? { club: state.club === d.id ? null : d.id, league: state.league === "ALL" ? "ALL" : c.league } : { club: null }); };
     hbar($("c-ratio"), rows.slice().sort((a, b) => b.ratio - a.ratio).map((r) => ({ id: r.club_id, label: r.name, value: r.ratio, selected: sel(r), tip: `${money(r.masse_salariale_eur)} de salaires pour ${money(r.recettes_hors_mutations_eur)} de recettes` })),
-      { fmt: pct, ref: { value: 0.7, label: "Repère UEFA : 70 %" }, onClick: (d) => set({ club: state.club === d.id ? null : d.id }) });
+      { fmt: pct, ref: { value: 0.7, label: "Repère UEFA : 70 %" }, colLabel: "Club", onClick: pick });
     diverging($("c-horspv"), rows.slice().sort((a, b) => b.horsPV - a.horsPV).map((r) => ({ id: r.club_id, label: r.name, value: r.horsPV, selected: sel(r), tip: `Résultat net ${money(r.resultat_net_eur)} dont ${money(r.plus_values_cessions_eur)} de plus-values · ventes = ${pct(r.dep)} des ressources` })),
-      { fmt: money, onClick: (d) => set({ club: state.club === d.id ? null : d.id }) });
+      { fmt: money, colLabel: "Club", onClick: pick });
     scatter($("c-msrn"), rows.map((r) => ({ id: r.club_id, x: r.masse_salariale_eur, y: r.resultat_net_eur, label: r.name, hl: sel(r), showLabel: Math.abs(r.resultat_net_eur) > 60e6 || r.masse_salariale_eur > 300e6 || sel(r), tip: `Salaires ${money(r.masse_salariale_eur)} · résultat ${money(r.resultat_net_eur)}` })),
-      { xFmt: axisMoney, yFmt: axisMoney, xMin: 0, xLabel: "Masse salariale →", yLabel: "Résultat net", onClick: (d) => set({ club: state.club === d.id ? null : d.id }) });
-    bindRows(app());
+      { xFmt: axisMoney, yFmt: axisMoney, xFull: money, yFull: money, xMin: 0, xLabel: "Masse salariale →", yLabel: "Résultat net", colLabel: "Club", onClick: pick });
   }
 
   // =========================================================
@@ -765,29 +871,49 @@
     const order = { Haute: 0, Moyenne: 1 };
     return out.sort((a, b) => order[a.prio] - order[b.prio]).slice(0, 6);
   }
-  const defaultClub = () => (state.club && D.clubById.get(state.club)) ? state.club : (D.clubById.get(826) ? 826 : D.clubs.filter((c) => c.league === "FR1").sort((a, b) => b._value - a._value)[0]?.id);
+  const defaultClub = () => {
+    if (state.club && D.clubById.get(state.club)) return state.club;
+    const lg = state.league === "ALL" ? "FR1" : state.league;
+    if (lg === "FR1" && D.clubById.get(826)) return 826;
+    return D.clubs.filter((c) => c.league === lg).sort((a, b) => b._value - a._value)[0]?.id;
+  };
 
   // ---------- fil narratif de l'accueil : contexte → preuves → recommandation ----------
   function storyBlock() {
+    const lg = state.league === "ALL" ? "FR1" : state.league;
+    const lgName = D.leagueName[lg];
     const cid = defaultClub(), c = D.clubById.get(cid);
-    const l1 = D.clubs.filter((x) => x.league === "FR1"), pl = D.clubs.filter((x) => x.league === "GB1");
-    const ratio = sum(l1, (x) => x._value) ? sum(pl, (x) => x._value) / sum(l1, (x) => x._value) : null;
-    let ctx = `La Ligue 1 vaut ${ratio ? nf1.format(ratio) : "?"} fois moins que la Premier League.`;
-    let proof = "";
-    if (DNCG) {
+    const acts = c ? actions(cid) : [];
+    const lf = LFIN ? LFIN.championnats.find((r) => r.code === lg) : null;
+    const fins = D.finances.filter((f) => f.league === lg);
+    const sold = sum(fins, (f) => f.received), bal = sum(fins, (f) => f.balance);
+    let q, p1, p2;
+    if (lg === "FR1" && DNCG) {
       const rn = sum(DNCG.clubs, (r) => r.resultat_net_eur), pv = sum(DNCG.clubs, (r) => r.plus_values_cessions_eur);
       const over = DNCG.clubs.filter((r) => r.masse_salariale_eur / r.recettes_hors_mutations_eur > 0.7).length;
-      ctx = `Les clubs de Ligue 1 ont perdu ${money(-rn)} en ${DNCG.exercice}, et ${over} sur ${DNCG.clubs.length} consacrent plus de 70 % de leurs recettes aux salaires.`;
-      proof = `Sans ${money(pv)} de ventes de joueurs, la perte aurait atteint ${money(-(rn - pv))}. Et l'écart avec l'Angleterre se creuse : la Premier League vaut ${ratio ? nf1.format(ratio) : "?"} fois la Ligue 1.`;
+      q = "Les clubs de Ligue 1 gagnent-ils de l'argent ? Non, et c'est la vente de joueurs qui les maintient à flot.";
+      p1 = { big: `${money(-rn)} de perte`, txt: `C'est ce qu'ont perdu, ensemble, les clubs de Ligue 1 sur la saison ${DNCG.exercice}. En cause : les salaires. ${over} clubs sur ${DNCG.clubs.length} leur consacrent plus de 70 % de leurs recettes, le maximum conseillé par l'UEFA.`, link: ["finances", "Voir les comptes des clubs"] };
+      p2 = { big: `${money(pv)} de ventes`, txt: `C'est ce que les clubs ont gagné en vendant des joueurs. Sans ces ventes, la perte aurait atteint ${money(-(rn - pv))}. Le modèle de la Ligue 1, c'est former ou acheter, puis revendre.`, link: ["mercato", "Voir le mercato"] };
+    } else if (lf) {
+      q = `Les clubs de ${lgName} sont-ils rentables, et comment financent-ils leur effectif ?`;
+      p1 = { big: pct(lf.ratio_salaires_recettes), txt: `C'est la part des recettes des clubs de ${lgName} qui part en salaires (saison ${LFIN.exercice}). ${lf.ratio_salaires_recettes > 0.7 ? "C'est au-dessus" : "C'est en dessous"} des 70 % conseillés par l'UEFA. Résultat d'exploitation : ${(lf.resultat_exploitation_eur > 0 ? "+" : "") + money(lf.resultat_exploitation_eur)}.`, link: ["finances", "Comparer les finances"] };
+      p2 = { big: (bal > 0 ? "+" : "") + money(bal), txt: `C'est le solde des transferts des clubs de ${lgName} cette saison (${money(sold)} de ventes). ${bal < 0 ? "Les clubs achètent plus qu'ils ne vendent : ils investissent grâce à leurs recettes." : "Les clubs vendent plus qu'ils n'achètent : la revente de joueurs fait partie de leur modèle."}`, link: ["mercato", "Voir le mercato"] };
+    } else {
+      q = `Que retenir des clubs de ${lgName} ?`;
+      p1 = { big: money(sum(D.clubs.filter((x) => x.league === lg), (x) => x._value)), txt: `C'est la valeur totale des effectifs de ${lgName}.`, link: ["championnats", "Comparer les championnats"] };
+      p2 = { big: (bal > 0 ? "+" : "") + money(bal), txt: `C'est le solde des transferts de la saison.`, link: ["mercato", "Voir le mercato"] };
     }
-    const acts = c ? actions(cid) : [];
-    const endYear = D.season + 1;
-    const expL1 = sum(D.players.filter((p) => p.league === "FR1" && p.value && yearOf(p.contract) && yearOf(p.contract) <= endYear), (p) => p.value);
-    const reco = acts[0] ? `<b>${esc(c.name)} :</b> ${esc(acts[0].title)}.` : `${money(expL1)} de valeur arrive en fin de contrat en Ligue 1 d'ici juin ${endYear} : à prolonger ou vendre avant l'été.`;
-    return `<section class="story" aria-label="Résumé en trois étapes">
-      <div class="step"><div class="step-n">1 · Le contexte</div><p>${esc(ctx)}</p><a href="#finances" data-goto="finances">Voir les finances →</a></div>
-      <div class="step"><div class="step-n">2 · Ce que montrent les données</div><p>${esc(proof || "Les écarts de valeur entre championnats et entre clubs sont très importants.")}</p><a href="#championnats" data-goto="championnats">Comparer les championnats →</a></div>
-      <div class="step reco"><div class="step-n">3 · Ce qu'on recommande</div><p>${reco}</p><a href="#decider" data-goto="decider">Voir toutes les actions →</a></div>
+    const p3 = acts[0]
+      ? { big: acts[0].title, txt: `Notre conseil pour ${c.name} : ${acts[0].why}`, link: ["decider", `Les ${acts.length} actions conseillées pour ${c.name}`] }
+      : { big: "Pas d'alerte", txt: "Aucune action prioritaire détectée pour ce club.", link: ["decider", "Ouvrir l'onglet Décider"] };
+    const step = (n, label, x, cls = "") => `<div class="step ${cls}"><div class="step-n">${n} · ${label}</div><div class="step-big">${esc(x.big)}</div><p>${esc(x.txt)}</p><a href="#${x.link[0]}" data-goto="${x.link[0]}">${esc(x.link[1])} →</a></div>`;
+    return `<section class="story-wrap" aria-labelledby="story-q">
+      <div class="story-head"><span class="story-tag">L'essentiel en 30 secondes</span><h2 id="story-q">${esc(q)}</h2></div>
+      <div class="story">
+        ${step(1, "Le problème", p1)}
+        ${step(2, "Ce que montrent les chiffres", p2)}
+        ${step(3, c ? `Ce qu'on conseille à ${c.name}` : "Ce qu'on conseille", p3, "reco")}
+      </div>
     </section>`;
   }
 
@@ -799,10 +925,10 @@
     if (!c) { app().innerHTML = `${head("Décider", "")}<div class="empty">Aucun club disponible.</div>`; return; }
     const pr = predict(c.league), me = pr && pr.rows.find((r) => r.club === c.id);
     const acts = actions(c.id);
-    const options = D.clubs.filter((x) => x.league === c.league).sort((a, b) => a.name.localeCompare(b.name, "fr"));
+    const hasAcc = !!(DNCG && DNCG.clubs.find((x) => x.club_id === c.id));
     app().innerHTML = `
       ${head("Décider", `${c.name} · ${D.leagueName[c.league]} · saison ${D.label} · ce qui va se passer, et ce qu'il faut faire`)}
-      <div class="toolbar"><label class="field"><span>Club analysé</span><select id="d-club">${options.map((x) => `<option value="${x.id}" ${x.id === c.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label></div>
+      <div class="toolbar"><label class="field"><span>Club analysé</span><select id="d-club">${D.leagues.map((l) => `<optgroup label="${esc(l.name)}">${D.clubs.filter((x) => x.league === l.code).sort((a, b) => a.name.localeCompare(b.name, "fr")).map((x) => `<option value="${x.id}" ${x.id === c.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</optgroup>`).join("")}</select></label></div>
       <div class="grid kpis">
         ${kpi("Classement actuel", me ? ord(D.standingByClub.get(c.id)?.rank) : "—", me ? `${me.pts} pts après ${me.played} matchs` : "")}
         ${kpi("Classement prévu en fin de saison", me ? ord(me.projRank) : "—", me ? `${me.proj} points prévus sur ${pr.games} matchs` : "classement non disponible")}
@@ -823,7 +949,7 @@
         </div>
       </div>
       <h2 class="sub-title">2 · Simuler</h2>
-      <section class="card" aria-labelledby="h-c-simu"><div class="card-head"><h2 id="h-c-simu">Que se passe-t-il si on vend les fins de contrat et qu'on baisse les salaires ?</h2></div>
+      <section class="card" aria-labelledby="h-c-simu"><div class="card-head"><h2 id="h-c-simu">${hasAcc ? "Que se passe-t-il si on vend les fins de contrat et qu'on baisse les salaires ?" : "Que se passe-t-il si on vend les joueurs en fin de contrat et qu'on baisse les salaires ?"}</h2></div>
         <div class="hint">Bouge les curseurs : le résultat se recalcule tout de suite</div>
         <div class="sim-controls">
           <label class="slider"><span>Prix de vente des joueurs en fin de contrat : <b id="v-sale">${state.simSale} %</b> de leur valeur</span>
@@ -867,8 +993,21 @@
     const sale = sum(exp, (p) => p.value) * state.simSale / 100;
     const acc = DNCG ? DNCG.clubs.find((x) => x.club_id === c.id) : null;
     if (!acc) {
-      out.innerHTML = `<div class="grid kpis">${kpi("Produit des ventes simulé", money(sale), `${exp.length} joueurs en fin de contrat d'ici juin ${endYear}`)}</div>
-        <div class="empty small">Les comptes DNCG ne couvrent que les clubs de Ligue 1 ${DNCG ? DNCG.exercice : ""} : l'effet sur le résultat net n'est pas calculable pour ce club.</div>`;
+      const fin = D.financeByClub.get(c.id);
+      const lf = LFIN ? LFIN.championnats.find((r) => r.code === c.league) : null;
+      const lgValue = sum(D.clubs.filter((x) => x.league === c.league), (x) => x._value) || 1;
+      const estMS = lf ? lf.masse_salariale_eur * (c._value / lgValue) : null; // estimation : part du club dans la valeur du championnat
+      const wageSave = estMS ? estMS * state.simWage / 100 : 0;
+      const base = fin ? fin.balance : 0, total = base + sale + wageSave;
+      out.innerHTML = `<div class="grid kpis">
+          ${kpi("Solde des transferts actuel", (base > 0 ? "+" : "") + money(base), fin ? `ventes ${money(fin.received)} · achats ${money(fin.spent)}` : "non disponible")}
+          ${kpi("Ventes des fins de contrat", money(sale), `${exp.length} joueurs en fin de contrat d'ici juin ${endYear}`)}
+          ${kpi("Économie de salaires (estimation)", money(wageSave), estMS ? `sur une masse salariale estimée à ${money(estMS)}` : "non disponible")}
+          ${kpi("Argent dégagé sur la saison", (total > 0 ? "+" : "") + money(total), total >= 0 ? "le club dégage des moyens" : `il manque encore ${money(-total)}`)}
+        </div>
+        <div class="chart" id="c-simu"></div>
+        <div class="hint">Hors Ligue 1, aucun organisme ne publie les comptes de chaque club de façon harmonisée. La simulation part donc du solde des transferts de la saison (Transfermarkt). La masse salariale du club est estimée : salaires de tout le championnat (Deloitte, ${LFIN ? LFIN.exercice : ""}) × part du club dans la valeur des effectifs du championnat.</div>`;
+      Charts.waterfall($("c-simu"), [{ label: "Solde des transferts", value: base, base: true }, { label: "Ventes fins de contrat", value: sale }, { label: "Économie de salaires", value: wageSave }], { fmt: money, axisFmt: axisMoney, totalLabel: "Argent dégagé", height: 240 });
       return;
     }
     const wageSave = acc.masse_salariale_eur * state.simWage / 100;
@@ -903,7 +1042,7 @@
         <p>Ce tableau de bord rassemble les valeurs marchandes, les effectifs, le mercato et les classements des 5 grands championnats européens (Ligue 1, Premier League, LaLiga, Serie A, Bundesliga).</p>
         <h2>D'où viennent les données ?</h2>
         <p><b>Source 1 :</b> <a href="https://www.transfermarkt.fr" target="_blank" rel="noopener">Transfermarkt</a>, le site de référence pour les valeurs marchandes, les effectifs et les transferts. Les valeurs marchandes sont des <b>estimations</b>, pas des prix officiels.</p>
-        <p><b>Source 2 (financière) :</b> les <a href="https://www.lfp.fr/reports-dncg" target="_blank" rel="noopener">comptes individuels des clubs publiés par la DNCG</a> pour l'exercice 2024/25 : recettes, masse salariale, plus-values de cessions, résultat net.</p>
+        <p><b>Source 2 (financière) :</b> les <a href="https://www.lfp.fr/reports-dncg" target="_blank" rel="noopener">comptes individuels des clubs publiés par la DNCG</a> pour l'exercice 2024/25 : recettes, masse salariale, plus-values de cessions, résultat net. Pour comparer les 5 championnats, on utilise aussi les chiffres par championnat du <a href="https://www.deloitte.com/uk/en/services/consulting/research/annual-review-of-football-finance-europe-premier-league..html" target="_blank" rel="noopener">rapport annuel de Deloitte</a> (même exercice), car seule la France publie les comptes de chaque club de façon harmonisée.</p>
         <h2>Comment lire les graphiques ?</h2>
         <ul>
           <li>Chaque titre donne la conclusion du graphique ; la ligne grise en dessous dit ce qui est mesuré.</li>
@@ -952,6 +1091,8 @@
     ["Ratio salaires / recettes", "Masse salariale ÷ recettes hors mutations. Repère : 70 % (ratio de coût d'effectif UEFA).", "Calcul à partir de la DNCG", "Annuelle"],
     ["Plus-values de cessions", "Gain réalisé en vendant des joueurs (prix de vente − valeur restant au bilan).", "DNCG", "Annuelle"],
     ["Résultat net", "Bénéfice (+) ou perte (−) de l'exercice.", "DNCG", "Annuelle"],
+    ["Recettes d'un championnat", "Total des recettes des clubs du championnat (billetterie, droits TV, commercial), hors ventes de joueurs.", "Deloitte, Annual Review of Football Finance", "Annuelle"],
+    ["Résultat d'exploitation", "Recettes − salaires − autres charges, avant ventes de joueurs, pour l'ensemble des clubs d'un championnat.", "Deloitte", "Annuelle"],
     ["Classement prévu", "Points prévus en fin de saison : moitié rythme actuel, moitié rythme attendu selon la valeur de l'effectif.", "Calcul (onglet Décider)", "Hebdomadaire"],
   ];
 
@@ -1014,6 +1155,7 @@
       if (!state.season || !META.seasons.some((s) => s.id === state.season)) state.season = META.seasons[0].id;
       D = await loadAll(state.season);
       try { DNCG = await loadJSON("data/comptes_dncg.json"); } catch (e) { DNCG = null; }
+      try { LFIN = await loadJSON("data/finances_championnats.json"); } catch (e) { LFIN = null; }
       if (state.league !== "ALL" && !D.leagueCodes.includes(state.league)) state.league = "ALL";
       if (state.club && !D.clubById.get(state.club)) state.club = null;
       document.getElementById("updated").textContent = META.updated_at ? new Date(META.updated_at).toLocaleDateString("fr-FR") : "—";

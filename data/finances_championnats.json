@@ -1,0 +1,13 @@
+{
+  "exercice": "2024/25",
+  "source": "Deloitte, Annual Review of Football Finance 2026 (publié en juillet 2026)",
+  "source_url": "https://www.deloitte.com/uk/en/services/consulting/research/annual-review-of-football-finance-europe-premier-league..html",
+  "note": "Montants en euros. Premier League convertie depuis la livre au taux utilisé par la presse (6,8 Md£ ≈ 7,9 Md€).",
+  "championnats": [
+    {"code": "GB1", "recettes_eur": 7.9e9, "masse_salariale_eur": 5.1e9, "ratio_salaires_recettes": 0.65, "resultat_exploitation_eur": 0.3e9, "billetterie_eur": 1.16e9, "droits_tv_eur": 3.95e9, "commercial_eur": 2.79e9},
+    {"code": "L1",  "recettes_eur": 4.3e9, "masse_salariale_eur": 2.3e9, "ratio_salaires_recettes": 0.54, "resultat_exploitation_eur": 0.4e9, "billetterie_eur": 0.6e9, "droits_tv_eur": 1.7e9, "commercial_eur": 1.9e9},
+    {"code": "ES1", "recettes_eur": 4.1e9, "masse_salariale_eur": 2.5e9, "ratio_salaires_recettes": 0.60, "resultat_exploitation_eur": 0.3e9, "billetterie_eur": 0.8e9, "droits_tv_eur": 1.7e9, "commercial_eur": 1.6e9},
+    {"code": "IT1", "recettes_eur": 3.0e9, "masse_salariale_eur": 2.0e9, "ratio_salaires_recettes": 0.66, "resultat_exploitation_eur": 0.009e9, "billetterie_eur": 0.5e9, "droits_tv_eur": 1.5e9, "commercial_eur": 1.0e9},
+    {"code": "FR1", "recettes_eur": 2.2e9, "masse_salariale_eur": 1.7e9, "ratio_salaires_recettes": 0.80, "resultat_exploitation_eur": -0.6e9, "billetterie_eur": 0.3e9, "droits_tv_eur": 0.7e9, "commercial_eur": 1.1e9}
+  ]
+}

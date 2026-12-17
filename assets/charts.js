@@ -118,7 +118,7 @@
     const step = step0 * (err <= 0.15 ? 10 : err <= 0.35 ? 5 : err <= 0.75 ? 2 : 1);
     const start = Math.floor(min / step) * step;
     const ticks = [];
-    for (let v = start; v <= max + step * 0.5; v += step) ticks.push(+v.toFixed(10));
+    for (let v = start; ; v += step) { ticks.push(+v.toFixed(10)); if (v >= max - 1e-9 || ticks.length > 50) break; }
     return ticks;
   }
   const svgNS = "http://www.w3.org/2000/svg";
