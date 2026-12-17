@@ -1,0 +1,147 @@
+// =====================================================================
+// Data Foot — mesures DAX
+// Créer une table vide "Mesures" (Accueil > Entrer des données > nommer "Mesures"),
+// puis pour chaque bloc : clic droit sur la table Mesures > Nouvelle mesure > coller.
+// Les formats à appliquer sont indiqués en commentaire.
+// =====================================================================
+
+// ---------- 1. Effectif (source : Transfermarkt) ----------
+
+Valeur effectif =
+SUM ( fait_effectifs[valeur_marchande_eur] )
+// Format : Devise € , 0 décimale (unités d'affichage : millions)
+
+Nb joueurs =
+DISTINCTCOUNT ( fait_effectifs[joueur_id] )
+
+Valeur moyenne joueur =
+DIVIDE ( [Valeur effectif], [Nb joueurs] )
+
+Âge moyen =
+AVERAGE ( fait_effectifs[age] )
+// Format : nombre, 1 décimale
+
+Part étrangers =
+DIVIDE ( SUM ( fait_effectifs[est_etranger] ), COUNTROWS ( fait_effectifs ) )
+// Format : pourcentage, 0 décimale
+
+Valeur effectif N-1 =
+VAR saison = MAX ( dim_saison[saison_id] )
+RETURN
+    CALCULATE ( [Valeur effectif], REMOVEFILTERS ( dim_saison ), dim_saison[saison_id] = saison - 1 )
+
+Variation valeur % =
+DIVIDE ( [Valeur effectif] - [Valeur effectif N-1], [Valeur effectif N-1] )
+// Format : pourcentage, 1 décimale
+
+Rang valeur =
+IF (
+    HASONEVALUE ( dim_club[club] ),
+    RANKX ( ALLSELECTED ( dim_club[club] ), [Valeur effectif], , DESC, DENSE )
+)
+
+Valeur contrats expirant =
+VAR saison = MAX ( dim_saison[saison_id] )
+RETURN
+    CALCULATE ( [Valeur effectif], fait_effectifs[annee_fin_contrat] <= saison + 1 )
+// Valeur des joueurs dont le contrat se termine au plus tard en juin de l'année suivante
+
+Part valeur contrats expirant =
+DIVIDE ( [Valeur contrats expirant], [Valeur effectif] )
+
+// Paramètre de simulation (Modélisation > Nouveau paramètre > Plage numérique) :
+// nom "Taux de réalisation", de 0,5 à 1,5, pas 0,1, valeur par défaut 1.
+// Power BI crée automatiquement la mesure [Valeur Taux de réalisation].
+Produit de vente simulé =
+[Valeur contrats expirant] * [Valeur Taux de réalisation]
+
+// ---------- 2. Mercato (source : Transfermarkt) ----------
+
+Dépenses mercato =
+SUM ( fait_bilan_mercato[depenses_eur] )
+
+Ventes mercato =
+SUM ( fait_bilan_mercato[recettes_eur] )
+
+Solde mercato =
+[Ventes mercato] - [Dépenses mercato]
+
+Prix payé arrivées =
+CALCULATE ( SUM ( fait_transferts[montant_eur] ), fait_transferts[sens] = "Arrivée" )
+
+Écart prix - valeur =
+SUMX (
+    FILTER (
+        fait_transferts,
+        fait_transferts[sens] = "Arrivée"
+            && fait_transferts[montant_eur] > 0
+            && NOT ISBLANK ( fait_transferts[valeur_marchande_eur] )
+    ),
+    fait_transferts[montant_eur] - fait_transferts[valeur_marchande_eur]
+)
+// Positif : le club a payé plus cher que la valeur marchande
+
+Nb prêts =
+CALCULATE ( COUNTROWS ( fait_transferts ), fait_transferts[type_operation] = "Prêt" )
+
+// ---------- 3. Sport (source : Transfermarkt) ----------
+
+Points =
+SUM ( fait_classement[points] )
+
+Rang classement =
+MIN ( fait_classement[rang] )
+
+Valeur par point =
+DIVIDE ( [Valeur effectif], [Points] )
+// Combien d'euros de valeur d'effectif "coûte" un point au classement
+
+// ---------- 4. Comptes des clubs (source : DNCG, exercice 2024/25) ----------
+
+Recettes DNCG =
+SUM ( fait_comptes_dncg[recettes_hors_mutations_eur] )
+
+Masse salariale DNCG =
+SUM ( fait_comptes_dncg[masse_salariale_eur] )
+
+Ratio salaires / recettes =
+DIVIDE ( [Masse salariale DNCG], [Recettes DNCG] )
+// Format : pourcentage, 0 décimale. Repère : 70 % (ratio de coût d'effectif UEFA)
+
+Résultat net DNCG =
+SUM ( fait_comptes_dncg[resultat_net_eur] )
+
+Plus-values de cessions =
+SUM ( fait_comptes_dncg[plus_values_cessions_eur] )
+
+Résultat hors plus-values =
+[Résultat net DNCG] - [Plus-values de cessions]
+
+Dépendance aux ventes =
+DIVIDE ( [Plus-values de cessions], [Recettes DNCG] + [Plus-values de cessions] )
+// Part des ressources qui vient des ventes de joueurs
+
+Situation nette DNCG =
+SUM ( fait_comptes_dncg[situation_nette_eur] )
+
+// ---------- 5. Titres dynamiques (le titre suit les filtres) ----------
+
+Titre synthèse =
+"Synthèse — " & SELECTEDVALUE ( dim_club[club], "tous les clubs" )
+    & " · saison " & SELECTEDVALUE ( dim_saison[saison], "toutes saisons" )
+
+Titre effectif =
+VAR v = [Valeur effectif]
+RETURN
+    SELECTEDVALUE ( dim_club[club], "Les clubs sélectionnés" ) & " : effectif estimé à "
+        & FORMAT ( v / 1e6, "#,0" ) & " M€"
+
+Titre variation =
+VAR p = [Variation valeur %]
+RETURN
+    IF (
+        ISBLANK ( p ),
+        "Évolution de la valeur : saison précédente non disponible",
+        "La valeur de l'effectif a " & IF ( p >= 0, "progressé", "reculé" ) & " de "
+            & FORMAT ( ABS ( p ), "0%" ) & " sur un an"
+    )

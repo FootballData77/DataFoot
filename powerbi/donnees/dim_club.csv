@@ -1,0 +1,114 @@
+club_id,club,code_championnat,championnat,comptes_dncg_disponibles,en_ligue1_saison_courante
+2036,1.FC Heidenheim 1846,L1,Bundesliga,Non,Non
+3,1.FC Köln,L1,Bundesliga,Non,Non
+89,1.FC Union Berlin,L1,Bundesliga,Non,Non
+39,1.FSV Mainz 05,L1,Bundesliga,Non,Non
+5,AC Milan,IT1,Serie A,Non,Non
+2919,AC Monza,IT1,Serie A,Non,Non
+430,ACF Fiorentina,IT1,Serie A,Non,Non
+989,AFC Bournemouth,GB1,Premier League,Non,Non
+289,AFC Sunderland,GB1,Premier League,Non,Non
+290,AJ Auxerre,FR1,Ligue 1,Oui,Oui
+162,AS Monaco,FR1,Ligue 1,Oui,Oui
+12,AS Roma,IT1,Serie A,Non,Non
+1420,Angers SCO,FR1,Ligue 1,Oui,Oui
+11,Arsenal FC,GB1,Premier League,Non,Non
+405,Aston Villa,GB1,Premier League,Non,Non
+800,Atalanta BC,IT1,Serie A,Non,Non
+621,Athletic Bilbao,ES1,LaLiga,Non,Non
+13,Atlético de Madrid,ES1,LaLiga,Non,Non
+15,Bayer 04 Leverkusen,L1,Bundesliga,Non,Non
+27,Bayern Munich,L1,Bundesliga,Non,Non
+16,Borussia Dortmund,L1,Bundesliga,Non,Non
+18,Borussia Mönchengladbach,L1,Bundesliga,Non,Non
+1237,Brighton & Hove Albion,GB1,Premier League,Non,Non
+1132,Burnley FC,GB1,Premier League,Non,Non
+331,CA Osasuna,ES1,LaLiga,Non,Non
+1390,Cagliari Calcio,IT1,Serie A,Non,Non
+940,Celta Vigo,ES1,LaLiga,Non,Non
+631,Chelsea FC,GB1,Premier League,Non,Non
+1047,Como 1907,IT1,Serie A,Non,Non
+990,Coventry City,GB1,Premier League,Non,Non
+873,Crystal Palace,GB1,Premier League,Non,Non
+1108,Deportivo Alavés,ES1,LaLiga,Non,Non
+897,Deportivo La Corogne,ES1,LaLiga,Non,Non
+1095,ESTAC Troyes,FR1,Ligue 1,Non,Oui
+24,Eintracht Francfort,L1,Bundesliga,Non,Non
+1531,Elche CF,ES1,LaLiga,Non,Non
+714,Espanyol Barcelona,ES1,LaLiga,Non,Non
+29,Everton FC,GB1,Premier League,Non,Non
+167,FC Augsburg,L1,Bundesliga,Non,Non
+131,FC Barcelone,ES1,LaLiga,Non,Non
+1025,FC Bologna,IT1,Serie A,Non,Non
+1148,FC Brentford,GB1,Premier League,Non,Non
+931,FC Fulham,GB1,Premier League,Non,Non
+3709,FC Getafe,ES1,LaLiga,Non,Non
+31,FC Liverpool,GB1,Premier League,Non,Non
+1158,FC Lorient,FR1,Ligue 1,Non,Oui
+347,FC Metz,FR1,Ligue 1,Non,Non
+995,FC Nantes,FR1,Ligue 1,Oui,Non
+33,FC Schalke 04,L1,Bundesliga,Non,Non
+35,FC St. Pauli,L1,Bundesliga,Non,Non
+1049,FC Valencia,ES1,LaLiga,Non,Non
+8970,Frosinone Calcio,IT1,Serie A,Non,Non
+252,Genoa CFC,IT1,Serie A,Non,Non
+12321,Girona FC,ES1,LaLiga,Non,Non
+41,Hambourg SV,L1,Bundesliga,Non,Non
+276,Hellas Verona,IT1,Serie A,Non,Non
+3008,Hull City,GB1,Premier League,Non,Non
+46,Inter Milan,IT1,Serie A,Non,Non
+677,Ipswich Town,GB1,Premier League,Non,Non
+506,Juventus Turin,IT1,Serie A,Non,Non
+1082,LOSC Lille,FR1,Ligue 1,Oui,Oui
+398,Lazio Rome,IT1,Serie A,Non,Non
+738,Le Havre AC,FR1,Ligue 1,Oui,Oui
+1164,Le Mans FC,FR1,Ligue 1,Non,Oui
+399,Leeds United,GB1,Premier League,Non,Non
+281,Manchester City,GB1,Premier League,Non,Non
+985,Manchester United,GB1,Premier League,Non,Non
+969,Montpellier,FR1,Ligue 1,Oui,Non
+1084,Málaga CF,ES1,LaLiga,Non,Non
+762,Newcastle United,GB1,Premier League,Non,Non
+703,Nottingham Forest,GB1,Premier League,Non,Non
+417,OGC Nice,FR1,Ligue 1,Oui,Oui
+1041,Olympique Lyonnais,FR1,Ligue 1,Oui,Oui
+244,Olympique de Marseille,FR1,Ligue 1,Oui,Oui
+10004,Paris FC,FR1,Ligue 1,Non,Oui
+583,Paris Saint-Germain,FR1,Ligue 1,Oui,Oui
+130,Parma Calcio 1913,IT1,Serie A,Non,Non
+4172,Pisa Sporting Club,IT1,Serie A,Non,Non
+23826,RB Leipzig,L1,Bundesliga,Non,Non
+826,RC Lens,FR1,Ligue 1,Oui,Oui
+667,RC Strasbourg Alsace,FR1,Ligue 1,Oui,Oui
+237,RCD Mallorca,ES1,LaLiga,Non,Non
+630,Racing Santander,ES1,LaLiga,Non,Non
+367,Rayo Vallecano,ES1,LaLiga,Non,Non
+150,Real Betis Balompié,ES1,LaLiga,Non,Non
+418,Real Madrid,ES1,LaLiga,Non,Non
+2497,Real Oviedo,ES1,LaLiga,Non,Non
+681,Real Sociedad,ES1,LaLiga,Non,Non
+1421,Reims,FR1,Ligue 1,Oui,Non
+60,SC Fribourg,L1,Bundesliga,Non,Non
+127,SC Paderborn 07,L1,Bundesliga,Non,Non
+6195,SSC Napoli,IT1,Serie A,Non,Non
+64,SV 07 Elversberg,L1,Bundesliga,Non,Non
+86,SV Werder Brême,L1,Bundesliga,Non,Non
+618,Saint-Étienne,FR1,Ligue 1,Oui,Non
+3911,Stade Brestois 29,FR1,Ligue 1,Oui,Oui
+273,Stade Rennais FC,FR1,Ligue 1,Oui,Oui
+368,Séville FC,ES1,LaLiga,Non,Non
+533,TSG 1899 Hoffenheim,L1,Bundesliga,Non,Non
+416,Torino FC,IT1,Serie A,Non,Non
+148,Tottenham Hotspur,GB1,Premier League,Non,Non
+415,Toulouse FC,FR1,Ligue 1,Oui,Oui
+3368,UD Levante,ES1,LaLiga,Non,Non
+2239,US Cremonese,IT1,Serie A,Non,Non
+1005,US Lecce,IT1,Serie A,Non,Non
+6574,US Sassuolo,IT1,Serie A,Non,Non
+410,Udinese Calcio,IT1,Serie A,Non,Non
+607,Venezia FC,IT1,Serie A,Non,Non
+79,VfB Stuttgart,L1,Bundesliga,Non,Non
+82,VfL Wolfsburg,L1,Bundesliga,Non,Non
+1050,Villarreal CF,ES1,LaLiga,Non,Non
+379,West Ham United,GB1,Premier League,Non,Non
+543,Wolverhampton Wanderers,GB1,Premier League,Non,Non

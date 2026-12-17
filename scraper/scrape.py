@@ -543,6 +543,12 @@ def main():
     }
     (DATA_DIR / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
     log(f"\nTerminé : {f.pages} pages lues, {f.errors} échecs.")
+    # Tables CSV pour Power BI (modèle en étoile), dans powerbi/donnees/
+    try:
+        import export_powerbi
+        export_powerbi.main()
+    except Exception as e:
+        log(f"Export Power BI impossible : {e}")
     if f.pages == 0:
         log("Aucune page n'a pu être lue : le site bloque peut-être les serveurs. "
             "Lance le script depuis ton ordinateur (voir README).")

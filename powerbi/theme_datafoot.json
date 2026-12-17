@@ -1,0 +1,33 @@
+{
+  "name": "Data Foot",
+  "dataColors": ["#2F7FD9", "#E07030", "#1A9E77", "#C9A227", "#9467BD", "#7F7F7F", "#D45087", "#5D6D7E"],
+  "background": "#FFFFFF",
+  "foreground": "#1F2933",
+  "tableAccent": "#2F7FD9",
+  "good": "#2F7FD9",
+  "neutral": "#C9A227",
+  "bad": "#E07030",
+  "maximum": "#1B4F8F",
+  "center": "#F2F2F2",
+  "minimum": "#E07030",
+  "textClasses": {
+    "title": { "fontFace": "Segoe UI Semibold", "fontSize": 13, "color": "#1F2933" },
+    "header": { "fontFace": "Segoe UI Semibold", "fontSize": 11, "color": "#1F2933" },
+    "label": { "fontFace": "Segoe UI", "fontSize": 10, "color": "#52606D" },
+    "callout": { "fontFace": "Segoe UI Semibold", "fontSize": 26, "color": "#1F2933" }
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "border": [{ "show": false }],
+        "background": [{ "show": true, "color": { "solid": { "color": "#FFFFFF" } }, "transparency": 0 }],
+        "dropShadow": [{ "show": false }]
+      }
+    },
+    "page": {
+      "*": {
+        "background": [{ "color": { "solid": { "color": "#F4F5F7" } }, "transparency": 0 }]
+      }
+    }
+  }
+}
